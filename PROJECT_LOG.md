@@ -90,6 +90,13 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **New panel "Our second saved result"** with the LIFO table. Every number was checked against `results/E8_waste.json` before publishing (typed by hand into the page, so re-check if E8 is rerun).
 - **Published as a new version of the same private Artifact** (link unchanged).
 
+### 2026-12-05 — M4 / E6a: DQN at m=3 vs V* (`experiments/e6a_dqn_m3.py`, `plots/e6a_convergence.py`) — Marcos
+- **Run at lam=5 (current default).** H5 is still open; a rerun takes about 9 min if lam changes.
+- **Graded exactly, not by simulation:** every 10k steps, the greedy action in all 121 states -> `policy_value` (exact V^pi) and long-run average daily reward. Metric: gap = (mean V* - mean V^pi) / mean V*, uniform start (same as `best_base_stock`).
+- **DQN settings (our choice; spec fixes none):** 300k steps, lr 5e-4, buffer 100k, learning_starts 5k, batch 64, train_freq 4, target update every 1k steps, epsilon 1 -> 0.05 over the first 60k steps, net [64, 64], gamma 0.99, reward / 50, 500-day truncated episodes. Seeds 0..4, FIFO and LIFO.
+- **Sanity check in the script:** E1's saved V* equals the exact value of E1's optimal policy under today's model.
+- **Figure on a linear axis.** A log axis turned the 5-seed CI's below-zero edge into fake dips toward 0.
+
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
 - Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
@@ -128,6 +135,13 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - Also: the first "never order" test failed on 1e-12 noise (the last sliver of probability on non-empty shelves). Loosened to 1e-9. Not a code bug.
 - Process slip: my first mutation script mangled its arguments and "passed" without applying any change. Rewrote it in Python and checked each target text exists.
 
+### 2026-12-05 — E6a: DQN gets near the optimum fast, then oscillates instead of converging (Marcos)
+- Within 10k steps the gap drops from about 110-125% (untrained) to 3-4%. After that it does not improve: it jumps between about 1% and 10% for the rest of the 300k steps.
+- Every seed found a good policy at some checkpoint (best gap 0.8-2.1%), but none kept it. Final gap: FIFO 3.76%, LIFO 4.27% (mean of 5).
+- Unstable greedy policy: between two checkpoints 10k steps apart, the order changes in 76% of states (FIFO) and 33% (LIFO).
+- Likely causes (not yet tested): constant learning rate, epsilon stays at 0.05, frequent target updates; under FIFO many orders are nearly tied, so small Q changes flip the greedy action.
+- Not fixed yet. Candidate for M6 (diagnose one DQN failure): try a lower or decaying learning rate, slower or soft target updates, and keeping the best checkpoint. At m=8 there is no V*, so the checkpoint would have to be picked by simulation.
+
 ## Results
 - Only numbers saved in `results/` (with settings) go here.
 - **E1 (exact, saved in `results/E1_dp.npz` and `.json`; gamma 0.99, m=3, Q=10, lam=5, p=10, c=6, h=0.5, w=5, b=3, d_max=30, no randomness).** Average daily training reward in the long run from a uniform start:
@@ -164,3 +178,10 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
   - **Reference:** the profit-only plan earns 16.48, just above any penalised plan, with 2.53% waste.
 - **Caveat:** under FIFO the profit-only plan scores 17.80, slightly below the penalised plan's 17.83. Plans are optimal for the discounted score from all start states, while the table reports long-run profit from a uniform start, so tiny ordering differences like this are possible. Not a bug.
 - **Caveat:** `E1_dp.json` and `E8_waste.json` record `git: ...+uncommitted changes` when run before committing. Re-run both (`python -m experiments.e1_dp`, `python -m experiments.e8_waste`) after committing to stamp the real hash.
+- **E6a DQN at m=3** (`results/E6a_dqn_m3.{npz,json}`, figure `results/E6a_convergence.png`): 300k steps, 5 seeds, lam=5.
+  | Customers | Final gap to V* (mean, 5 seeds) | Best checkpoint gap (mean) | Best order-up-to gap | Final avg daily reward | Optimum |
+  |---|---|---|---|---|---|
+  | FIFO | 3.76% (1.41-8.44) | 1.23% | 0% | 16.71 | 17.35 |
+  | LIFO | 4.27% (2.14-5.65) | 1.15% | 4.50% | 13.77 | 14.39 |
+  - LIFO: after the first 60k steps, 56% of checkpoints beat the best order-up-to rule; the final policies are on average level with it (4.27% vs 4.50%).
+  - FIFO: no checkpoint after 60k steps matches the rule (which is optimal here).
