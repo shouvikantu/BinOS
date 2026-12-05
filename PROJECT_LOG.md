@@ -34,11 +34,25 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **`.gitignore` updated:** also ignores `data/raw/`, `*.zip`, `*.7z`, `.ipynb_checkpoints/`. Why: the Favorita data is many GB and must not go into git; derived small files can still be committed.
 - **H2 ticked in TODO** on the basis that Shouvik merges `shouvik` into `main` right after (tests: 32/32). If the merge does not happen, untick it.
 
+### 2026-12-05 — M1 DQN smoke test (`experiments/m1_cartpole_smoke.py`) — Marcos
+- **Marcos's venv uses Python 3.14.7** (Homebrew), not 3.15.2. Same package versions as Shouvik; the 32 env tests pass in it.
+- **Smoke test = SB3 DQN on CartPole-v1, 50k steps, RL-Zoo tuned hyperparameters, CPU.** Why: a known-solvable task checks the SB3/torch install before M3/M4.
+- **Pass rule: at least 3 of 5 learning seeds (0..4) reach a mean greedy return of 195 or more over eval seeds 1000..1019.** Why: one seed is not enough to judge DQN (see Problems).
+- **`device="cpu"`.** Why: the networks are small; MPS works but is not needed.
+
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
 - Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
 - Result: 4 of 5 were caught. Dropping the tail mass was NOT caught: at lam=5, d_max=30 the tail is about 1e-15, below test tolerance.
 - Fix: added `test_model_puts_demand_tail_mass_on_d_max` (d_max=3, where the tail is large). It fails when the tail is dropped, and passes with the code as written.
 
+### 2026-12-05 — M1: DQN failed CartPole with seed 0 (Marcos)
+- First version used only seed 0: mean return 96.5 (random policy 21.7), below the 195 bar. Rerun gave the same 96.5, so it is reproducible, not a bad install.
+- Per-episode returns were bimodal: most around 110, three episodes at 16–21.
+- Tried 3 seeds × {50k, 100k} steps: 50k gave 96.5 / 357.4 / 500.0; 100k gave 18.9 / 308.4 / 401.9. **Training longer made seed 0 worse** (collapse after learning).
+- Fix: judge over all 5 seeds instead of one (see Decisions). Not a fix for the instability itself.
+- Lesson for M4–M6: report DQN as mean ± CI over seeds, and save/evaluate checkpoints during training rather than only the final network. Candidate material for the M6 failure write-up.
+
 ## Results
-- Only numbers saved in `results/` (with settings) go here. _None yet._
+- Only numbers saved in `results/` (with settings) go here.
+- **M1 CartPole smoke test** (`results/M1_cartpole_smoke.{npz,json}`): DQN mean greedy return per seed 0..4 = 96.5, 357.4, 500.0, 306.9, 426.9; random policy 21.7. 4/5 seeds ≥ 195 → PASS. ~16 s training per seed.
