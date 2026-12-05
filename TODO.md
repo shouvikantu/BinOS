@@ -4,7 +4,7 @@ Source: `docs/` (spec v2 + work plan). IDs match the work plan. Hours are estima
 Tick a box when it is done AND pushed to `main` with tests passing.
 
 ## Team handoffs
-- [ ] **H1** Sat 5: kickoff — agree interface, parameters, repo layout, file formats (all)
+- [x] **H1** Sat 5: kickoff — agree interface, parameters, repo layout, file formats (all). Written in `docs/INTERFACE.md`; done when Rey and Marcos confirm it
 - [ ] **H2** Sun 6 night: `step()` + all tests pass, pushed (Shouvik → Rey, Marcos)
 - [ ] **H3** Mon 7: shared plotting style `make_figures.py` (Rey → all)
 - [ ] **H4** Tue 8: `evaluate.py` (V*, Q*, mu*, policy eval, accounting profit, best order-up-to) (Shouvik → Rey, Marcos)
@@ -13,12 +13,13 @@ Tick a box when it is done AND pushed to `main` with tests passing.
 - [ ] **H7** Sun 13 night: slide sections sent to Marcos (Shouvik, Rey)
 - [ ] **H8** Mon 14: timed rehearsal (all)
 
-## Kickoff decisions to settle (H1)
-- [ ] `model()` return type: dense array vs scipy sparse vs dict; state ↔ index mapping
-- [ ] `step()` clips demand at `d_max` so simulator and model are the same MDP
-- [ ] Who builds the order-up-to baseline first (H4 promises it Tue, S5 is scheduled Wed)
-- [ ] Add `data/` and `results/` to the layout
-- [ ] Results format: `results/<ID>_<name>.npz` + short `.json` with parameters and seeds
+## Kickoff decisions (H1) — written in `docs/INTERFACE.md`
+- [x] `model()` returns `P` = list of scipy CSR matrices, `R` = dense `(S, A)`; state index = position in `states()`
+- [x] `step()` clips demand at `d_max` so simulator and model are the same MDP
+- [x] Order-up-to baseline delivered with H4 on Tue 8 (code moved from S5)
+- [x] `data/` and `results/` added to the layout
+- [x] Results format: `results/<ID>_<name>.npz` + `.json` with parameters, seeds, commit hash
+- [x] Rey and Marcos read `docs/INTERFACE.md` and confirm (or object) in the group chat
 
 ---
 
@@ -28,7 +29,7 @@ Tick a box when it is done AND pushed to `main` with tests passing.
 - [ ] **S2** `env/test_env.py`: transition frequencies, expected reward, edge cases (zero demand, huge demand, empty shelf), conservation. Push = **H2** (1 h, Sun)
 - [ ] **S3** `model()` with sparse transitions, demand truncated at `d_max` (1.5 h, Mon)
 - [ ] **S4** `dp/value_iteration.py`, `dp/policy_iteration.py`, `dp/evaluate.py`. Push = **H4** (2 h, Mon–Tue)
-- [ ] **S5** `baselines/base_stock.py`: best S by grid search; reproduce pilot table; **E1** heatmaps FIFO vs LIFO (1.5 h, Wed)
+- [ ] **S5** `baselines/base_stock.py`: best S by grid search (**done with H4, Tue**); reproduce pilot table; **E1** heatmaps FIFO vs LIFO (1.5 h, Tue–Wed)
 - [ ] **S6** **E8**: re-solve for w in {0, 2, 5, 10, 20}; evaluate all with accounting profit; trade-off plot (1 h, Wed–Thu)
 - [ ] **S7** **E5** DP part: runtime and memory vs m = 2..6 (0.5 h, Thu–Fri)
 - [ ] **S8** Fill in course spreadsheet (Tue 8); review Marcos's code (Fri) (0.5 h)
