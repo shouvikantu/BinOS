@@ -57,7 +57,7 @@ Start without waiting: test agents on a toy env (3 states, 2 actions, known answ
 Start without waiting: SB3 install, DQN smoke test, data work. The wrapper starts after H2.
 - [x] **M1** Install SB3 (see `requirements.txt`); DQN smoke test on CartPole; download Favorita files (done on `marcos`, 2026-12-05; not yet on `main`)
 - [ ] **M2** Demand fit: one store, one perishable item; Poisson vs over-dispersion; note censored demand. **Hard stop at 2 hours.** Recommendation = **H5**
-- [ ] **M3** `env/gym_wrapper.py`: observation x/Q, `Discrete(Q+1)`, reward scaled by ~1/50
+- [x] **M3** `env/gym_wrapper.py`: observation x/Q, `Discrete(Q+1)`, reward scaled by ~1/50 (done on `marcos`, 2026-12-05; not yet on `main`)
 - [ ] **M4** **E6a**: DQN at m = 3 vs V*
 - [ ] **M5** **E6b**: DQN at m = 8 vs best order-up-to, common random numbers
 - [ ] **M6** Diagnose one DQN failure in depth (what broke, how found, what fixed); review Rey's code

@@ -67,6 +67,16 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **E1 saves `results/E1_dp.npz` + `.json` and `results/E1_policy_heatmaps.png`.** The figure is plain matplotlib from the saved file, because Rey's shared plotting style (H3) is not on `main` yet. Swap it in once merged.
 - **Tests:** `dp/test_dp.py` (33) and `baselines/test_base_stock.py` (16), plus the 32 env tests. Includes the spec section 10 check: exact V vs 300 simulated 1000-day returns.
 
+### 2026-12-05 — M3 Gymnasium wrapper (`env/gym_wrapper.py`, `env/test_gym_wrapper.py`) — Marcos
+- **New files only; no change to Shouvik's `env/perishable.py`.** INTERFACE §3 assigns the wrapper to Marcos.
+- **Follows INTERFACE §3:** observation `x / Q` (float32, `[0,1]^(m-1)`), `Discrete(Q+1)`, reward divided by `reward_scale=50`.
+- **Episodes of `max_days=500`, marked `truncated`, never `terminated`.** Why: the task never ends; SB3's DQN bootstraps through a truncation, so the cut does not make it think the shop closes. 500 matches the spec's MC episode length.
+- **`reset(seed=...)` reseeds the simulator's own generator.** Why: INTERFACE says all randomness comes from `env.rng`; one seed then fixes demand and start states.
+- **`reset(options={"state": ...})` starts from a given shelf; `observe(state)` is public.** Why: M4 needs to score the DQN's greedy action in every state against V*.
+- **`info` keeps unscaled `reward`, `profit` (accounting) and the flows.** Why: evaluation must never undo the scaling by hand.
+- **Tests: 15**, including Gymnasium's and SB3's env checkers and a step-by-step match against the raw simulator (FIFO and LIFO). Planted 6 bugs one at a time (no reward scaling, obs not divided by Q, cut marked terminated, seed ignored, state not advanced, wrong obs): all 6 caught.
+- **Speed:** 5k DQN steps in 1.4 s on CPU, so 300k steps is about 1.5 min per seed.
+
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
 - Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
