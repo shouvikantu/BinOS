@@ -207,3 +207,57 @@ def test_simulated_transitions_match_model(env_and_model, state, q):
     # expected reward within 4 standard errors
     se = rewards.std(ddof=1) / math.sqrt(n)
     assert abs(rewards.mean() - R[i, q]) < 4 * se
+
+
+# ---------- large m: index computed, not stored (approved by Shouvik, 2026-12-05) ----------
+
+@pytest.mark.parametrize("m", [2, 3, 4])
+def test_state_index_and_decode_are_inverses_and_match_states(m):
+    env = PerishableInventory(m=m)
+    for i, s in enumerate(env.states()):
+        assert env.state_index(s) == i
+        assert env._decode(i) == s
+
+
+# First 5 reset() draws per seed, recorded from the old list-based version before the change.
+# Same draws => Act 1 seeds and saved results are unaffected.
+OLD_RESET_DRAWS = {
+    3: {
+        0: [(9, 3), (7, 0), (5, 6), (2, 10), (3, 4)],
+        1: [(5, 2), (5, 6), (8, 3), (10, 5), (0, 4)],
+        2: [(9, 2), (2, 9), (1, 2), (3, 3), (4, 6)],
+        3: [(8, 10), (0, 10), (1, 10), (2, 6), (1, 10)],
+        4: [(7, 10), (10, 4), (9, 7), (5, 6), (10, 3)],
+    },
+    4: {
+        0: [(9, 3, 10), (7, 0, 0), (5, 6, 9), (2, 10, 7), (3, 4, 2)],
+        1: [(5, 2, 2), (5, 6, 10), (8, 3, 4), (10, 5, 0), (0, 4, 2)],
+        2: [(9, 2, 3), (2, 9, 7), (1, 2, 2), (3, 3, 1), (4, 6, 0)],
+        3: [(8, 10, 2), (0, 10, 3), (1, 10, 7), (2, 6, 7), (1, 10, 10)],
+        4: [(7, 10, 9), (10, 4, 1), (9, 7, 7), (5, 6, 9), (10, 3, 8)],
+    },
+}
+
+
+@pytest.mark.parametrize("m", [3, 4])
+@pytest.mark.parametrize("seed", range(5))
+def test_reset_draws_match_old_implementation(m, seed):
+    env = PerishableInventory(m=m, seed=seed)
+    assert [env.reset() for _ in range(5)] == OLD_RESET_DRAWS[m][seed]
+
+
+@pytest.mark.parametrize("bad", [(1,), (1, 2, 3), (0, 11), (-1, 0)])
+def test_state_index_rejects_bad_states(bad):
+    with pytest.raises(KeyError):
+        PerishableInventory(m=3, Q=10).state_index(bad)
+
+
+def test_m8_builds_and_steps_fast():
+    import time
+    t0 = time.perf_counter()
+    env = PerishableInventory(m=8, seed=0)
+    state = env.reset()
+    for _ in range(10_000):
+        state, _, _ = env.step(state, 5)
+    assert time.perf_counter() - t0 < 2.0
+    assert len(state) == 7

@@ -97,6 +97,14 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Sanity check in the script:** E1's saved V* equals the exact value of E1's optimal policy under today's model.
 - **Figure on a linear axis.** A log axis turned the 5-seed CI's below-zero edge into fake dips toward 0.
 
+### 2026-12-05 — `env/perishable.py`: state index computed, not stored (for E6b, m=8) — Marcos, approved by Shouvik
+- **Change:** `__init__` no longer builds the state list and index dict; it stores `_S = (Q+1)**(m-1)`. `state_index` reads the state as a base-(Q+1) number; new `_decode(i)` is its inverse; `states()` is built on demand (same order); `model()` builds the list once locally. Public interface (INTERFACE.md) unchanged.
+- **Why:** the stored list grows 11x per m and blocked DQN at m=8. A base-(Q+1) number gives exactly the same order as `itertools.product`, with no memory.
+- **Approved by Shouvik (owner of `env/`) on 2026-12-05**; made on `marcos`, he reviews.
+- **Act 1 unchanged:** `reset()` still draws one integer in [0, S), so draws are identical (1000 draws × seeds 0..4 × m=3,4 compared with the old code). `model()` gives identical P and R at m=3 and m=4. E1 re-run: every saved array identical; only run times differ. Saved E1 files left as they were.
+- **Cost:** `model()` is about 1.5x slower (m=4: 0.61 s vs 0.41 s) because each index is computed instead of looked up. Matters only for E5's DP part at m=5-6; a local dict inside `model()` would undo it if needed.
+- **Tests:** 18 new in `env/test_env.py` (index/decode inverse vs `states()` at m=2,3,4; reset draws match the old code; bad states raise KeyError; m=8 builds and runs 10k steps under 2 s). `env/`: 65 pass; whole repo: 128 pass.
+
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
 - Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
@@ -141,6 +149,10 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - Unstable greedy policy: between two checkpoints 10k steps apart, the order changes in 76% of states (FIFO) and 33% (LIFO).
 - Likely causes (not yet tested): constant learning rate, epsilon stays at 0.05, frequent target updates; under FIFO many orders are nearly tied, so small Q changes flip the greedy action.
 - Not fixed yet. Candidate for M6 (diagnose one DQN failure): try a lower or decaying learning rate, slower or soft target updates, and keeping the best checkpoint. At m=8 there is no V*, so the checkpoint would have to be picked by simulation.
+
+### 2026-12-05 — `PerishableInventory` could not be built at m=8 (found in M3 review) — Marcos
+- `__init__` stored every state tuple and a dict of their indices. Measured before the fix: m=6 0.16 s / 26 MB, m=7 1.8 s / 356 MB (tracemalloc peak). m=8 not run: about 11x more again (roughly 20-35 s and 4-5 GB). That blocks E6b.
+- Fix: see Decisions (index computed, not stored). After: building the env at m=7 or m=8 takes under 1 ms and about 2 kB.
 
 ## Results
 - Only numbers saved in `results/` (with settings) go here.
