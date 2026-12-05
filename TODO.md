@@ -7,7 +7,7 @@ Tick a box when it is done AND pushed to `main` with tests passing.
 - [x] **H1** Kickoff: agree interface, parameters, repo layout, file formats (all). Written in `docs/INTERFACE.md`; done when Rey and Marcos confirm it
 - [x] **H2** `step()` + all tests pass, pushed (Shouvik → Rey, Marcos). 32/32 tests pass; ticked when `shouvik` is merged to `main`
 - [ ] **H3** Shared plotting style `make_figures.py` (Rey → all)
-- [ ] **H4** `evaluate.py` (V*, Q*, mu*, policy eval, accounting profit, best order-up-to) (Shouvik → Rey, Marcos)
+- [x] **H4** `evaluate.py` (V*, Q*, mu*, policy eval, accounting profit, best order-up-to) (Shouvik → Rey, Marcos). 81/81 tests pass; ticked when `shouvik` is merged to `main`
 - [ ] **H5** Lambda decision — keep 5 or fitted (Marcos → all)
 - [ ] **H6** Results frozen: every `results/*.npz` + final figure pushed (all)
 - [ ] **H7** Slide sections sent to Marcos (Shouvik, Rey)
@@ -28,8 +28,8 @@ Tick a box when it is done AND pushed to `main` with tests passing.
 - [x] **S1** `env/perishable.py`: `step()`, `reset()`, `states()`, info dict (sales, lost, waste, carried); FIFO/LIFO
 - [x] **S2** `env/test_env.py`: transition frequencies, expected reward, edge cases (zero demand, huge demand, empty shelf), conservation. Push = **H2**
 - [x] **S3** `model()` with sparse transitions, demand truncated at `d_max` — done early with S2, its tests need it
-- [ ] **S4** `dp/value_iteration.py`, `dp/policy_iteration.py`, `dp/evaluate.py`. Push = **H4**
-- [ ] **S5** `baselines/base_stock.py`: best S by grid search (**done with H4**); reproduce pilot table; **E1** heatmaps FIFO vs LIFO
+- [x] **S4** `dp/value_iteration.py`, `dp/policy_iteration.py`, `dp/evaluate.py`. Push = **H4**
+- [x] **S5** `baselines/base_stock.py`: best S by grid search (**done with H4**); reproduce pilot table (matches); **E1** heatmaps FIFO vs LIFO (`results/E1_policy_heatmaps.png`)
 - [ ] **S6** **E8**: re-solve for w in {0, 2, 5, 10, 20}; evaluate all with accounting profit; trade-off plot
 - [ ] **S7** **E5** DP part: runtime and memory vs m = 2..6
 - [ ] **S8** Fill in course spreadsheet; review Marcos's code
