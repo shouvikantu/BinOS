@@ -24,6 +24,9 @@ class TabularAgent:
 
         self.Q = {}
         self.visits = {}
+        self.state_visits = {}
+        self.action_visits = {}
+        self.total_interactions = 0
 
     def get_q(self, state):
         if state not in self.Q:
@@ -70,3 +73,28 @@ class TabularAgent:
             return 0
 
         return int(np.argmax(values))
+
+
+    def record_visit(self, state, action):
+        self.total_interactions += 1
+
+        self.state_visits[state] = (
+            self.state_visits.get(state, 0) + 1
+        )
+
+        key = (state, action)
+
+        self.action_visits[key] = (
+            self.action_visits.get(key, 0) + 1
+        )
+
+
+    def snapshot(self):
+        return {
+            "interactions": self.total_interactions,
+            "epsilon": self.epsilon,
+            "Q": {
+                state: values.copy()
+                for state, values in self.Q.items()
+            },
+        }

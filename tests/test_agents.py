@@ -118,3 +118,23 @@ def test_learned_policy(
     policy = [agent.predict(s) for s in env.states()]
 
     assert policy == [1, 1, 1]
+
+
+@pytest.mark.parametrize(
+    "agent_class, expected_updates",
+    [
+        (QLearningAgent, 1000),
+        (SARSAAgent, 1000),
+        (MonteCarloAgent, 600),
+    ]
+)
+def test_visitation_counts(agent_class, expected_updates):
+    env = ToyEnvironment(seed=0)
+    agent = agent_class(n_actions=2, seed=0)
+
+    agent.train(env, episodes=2, episode_length=500)
+
+    assert agent.total_interactions == 1000
+    assert sum(agent.state_visits.values()) == 1000
+    assert sum(agent.action_visits.values()) == 1000
+    assert sum(agent.visits.values()) == expected_updates

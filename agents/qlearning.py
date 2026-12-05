@@ -19,6 +19,7 @@ class QLearningAgent(TabularAgent):
 
     def train(self, env, episodes=1000, episode_length=200):
         rewards = []
+        self.checkpoints = [self.snapshot()]
         total_steps = episodes * episode_length
         decay_steps = total_steps // 2
 
@@ -36,6 +37,7 @@ class QLearningAgent(TabularAgent):
                 next_state, reward, info = env.step(
                     state, action
                 )
+                self.record_visit(state, action)
 
                 self.update(
                     state, action, reward, next_state
@@ -47,4 +49,10 @@ class QLearningAgent(TabularAgent):
 
             rewards.append(episode_reward)
 
+            if self.total_interactions % 5000 == 0 or episode == episodes - 1:
+                self.checkpoints.append(self.snapshot())
+
         return rewards
+
+
+

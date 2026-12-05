@@ -36,6 +36,7 @@ class MonteCarloAgent(TabularAgent):
         exploring_starts=True,
     ):
         rewards = []
+        self.checkpoints = [self.snapshot()]
         total_steps = episodes * episode_length
         decay_steps = total_steps // 2
 
@@ -59,6 +60,7 @@ class MonteCarloAgent(TabularAgent):
                 next_state, reward, info = env.step(
                     state, action
                 )
+                self.record_visit(state, action)
 
                 trajectory.append(
                     (state, action, reward)
@@ -74,4 +76,10 @@ class MonteCarloAgent(TabularAgent):
 
             rewards.append(episode_reward)
 
+            if self.total_interactions % 5000 == 0 or episode == episodes - 1:
+                self.checkpoints.append(self.snapshot())
+
         return rewards
+
+
+
