@@ -47,6 +47,17 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Status text is data at the top of `index.html`** (`STATUS_NEXT`, `STATUS`, `LEARNERS`, `QUESTIONS`, `TEAM`). Update those arrays as work moves, then republish. Marcos's items are marked "planned" because nothing from his lane is on `main` yet.
 - **Page shows no official results**, on purpose (rule 6). All numbers on it are labelled live demo.
 
+### 2026-12-05 — M1 Favorita data downloaded (Marcos)
+- **Kaggle "Corporación Favorita Grocery Sales Forecasting" (2018), all 8 `.7z` files, in `data/raw/`** (git-ignored). Extracted only `items.csv` (4,100 items), `stores.csv` (54 stores), `train.csv` (4.7 GB). Why: the spec (§6) needs only these; the rest stay compressed.
+- **Unpacked with `7zz` (Homebrew `sevenzip`).** Not a Python dependency, so not in `requirements.txt`.
+
+### 2026-12-05 — M2 demand fit (`experiments/m2_demand_fit.py`) — Marcos
+- **Window: 2017-01-01..2017-08-15 (227 days), perishable items only.** Why: recent data, no multi-year trend; the slice is cached in `data/raw/train_2017_perishable.pkl` (6.1M rows, 36 s to build).
+- **Pick rules (in code, not by hand):** BREAD/BAKERY; whole units; no returns; never on promotion in 2017; sold on every day the store was open; then mean closest to 5. Why: fits the bakery story, the integer MDP and Q=10. **Bias:** "closest to 5" pulls the pick toward the default lam, and "sold every open day" excludes items with zero-sale days.
+- **Missing row = 0 sales only on days the store was open** (store sold any perishable that day). Why: dates like Jan 1 are closures, not zero demand.
+- **Picked: store 51, item 153398** (91 pairs passed the filters).
+- **H5 not decided yet** (Marcos decides Tue 8). Options in Results below.
+
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
 - Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
@@ -68,6 +79,15 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - Note for Rey: if the Python Q-learning plateaus below the optimum with a gamma of 0.99, try an optimistic start before blaming the code.
 - Also fixed in the page: the `hidden` attribute was overridden by `display:grid` in CSS (panels showed when they should not), found while testing in the browser.
 
+### 2026-12-05 — M2: real demand is over-dispersed; Poisson underfits the tail (Marcos)
+- Picked item: var/mean 1.75 (dispersion test p = 3e-11). Negative binomial (r = 7.8) beats Poisson by 39 AIC points.
+- Not a weekday effect: var/mean within weekdays is still 1.69.
+- Not a fluke of the pick: across all 91 candidates, median var/mean 2.95 (10–90%: 1.78–6.76); 99% are above 1.2. The picked item is one of the *least* over-dispersed.
+- Consequence: Poisson(5.83) says P(D > 10) = 3.6%; the data show 9.3% of days above 10. Our env's lost-sales risk is too optimistic for real items.
+- Censored demand: sales ≤ demand, so lam = 5.83 is a lower bound. Shelf stock is not in the data, so stock-out days cannot be identified. By construction this item has no zero-sale days.
+- Not fixed: switching the env to a negative binomial would change shared code (`env/`), which needs the team's OK (rule 4).
+
 ## Results
 - Only numbers saved in `results/` (with settings) go here.
 - **M1 CartPole smoke test** (`results/M1_cartpole_smoke.{npz,json}`): DQN mean greedy return per seed 0..4 = 96.5, 357.4, 500.0, 306.9, 426.9; random policy 21.7. 4/5 seeds ≥ 195 → PASS. ~16 s training per seed.
+- **M2 demand fit** (`results/M2_demand_fit.{npz,json}`, series in `data/favorita_store51_item153398_2017.csv`): store 51, item 153398 (BREAD/BAKERY), 226 open days. Poisson lam = 5.83 (95% CI 5.51–6.14; excludes 5). Variance 10.19, var/mean 1.75. NB r = 7.82; AIC 1180.1 (Poisson) vs 1140.9 (NB). Weekday means 4.59 (Thu) to 7.28 (Wed).

@@ -1,0 +1,40 @@
+{
+  "source": "Kaggle Corporacion Favorita Grocery Sales Forecasting (2018), train.csv + items.csv",
+  "window": [
+    "2017-01-01",
+    "2017-08-15"
+  ],
+  "family": "BREAD/BAKERY",
+  "target_mean": 5.0,
+  "filters": "whole units, no returns, never on promotion, sold on every open store day; mean closest to target",
+  "n_candidates": 91,
+  "store": 51,
+  "item": 153398,
+  "n_days": 226,
+  "zero_days": 0,
+  "series_file": "data/favorita_store51_item153398_2017.csv",
+  "poisson_lam": 5.8274,
+  "poisson_lam_ci95": [
+    5.5127,
+    6.1422
+  ],
+  "variance": 10.1879,
+  "var_over_mean": 1.7483,
+  "dispersion_test_p": 2.6554222317926544e-11,
+  "nbinom_r": 7.8189,
+  "nbinom_p": 0.573,
+  "aic_poisson": 1180.09,
+  "aic_nbinom": 1140.89,
+  "weekday_mean": {
+    "Mon": 5.788,
+    "Tue": 5.333,
+    "Wed": 7.281,
+    "Thu": 4.594,
+    "Fri": 5.719,
+    "Sat": 5.656,
+    "Sun": 6.438
+  },
+  "poisson_p_demand_above_10": 0.0359,
+  "date": "2026-12-05",
+  "git_commit": "eb80c3a"
+}
