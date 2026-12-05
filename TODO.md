@@ -5,7 +5,7 @@ Tick a box when it is done AND pushed to `main` with tests passing.
 
 ## Team handoffs
 - [x] **H1** Sat 5: kickoff — agree interface, parameters, repo layout, file formats (all). Written in `docs/INTERFACE.md`; done when Rey and Marcos confirm it
-- [ ] **H2** Sun 6 night: `step()` + all tests pass, pushed (Shouvik → Rey, Marcos)
+- [x] **H2** Sun 6 night: `step()` + all tests pass, pushed (Shouvik → Rey, Marcos). 32/32 tests pass; ticked when `shouvik` is merged to `main`
 - [ ] **H3** Mon 7: shared plotting style `make_figures.py` (Rey → all)
 - [ ] **H4** Tue 8: `evaluate.py` (V*, Q*, mu*, policy eval, accounting profit, best order-up-to) (Shouvik → Rey, Marcos)
 - [ ] **H5** Tue 8: lambda decision — keep 5 or fitted (Marcos → all)
@@ -25,9 +25,9 @@ Tick a box when it is done AND pushed to `main` with tests passing.
 
 ## Shouvik (A) — Environment & exact methods (13.5 h)
 **Rule: do H2 and H4 before anything else in this lane.**
-- [ ] **S1** `env/perishable.py`: `step()`, `reset()`, `states()`, info dict (sales, lost, waste, carried); FIFO/LIFO (2 h, Sat–Sun)
-- [ ] **S2** `env/test_env.py`: transition frequencies, expected reward, edge cases (zero demand, huge demand, empty shelf), conservation. Push = **H2** (1 h, Sun)
-- [ ] **S3** `model()` with sparse transitions, demand truncated at `d_max` (1.5 h, Mon)
+- [x] **S1** `env/perishable.py`: `step()`, `reset()`, `states()`, info dict (sales, lost, waste, carried); FIFO/LIFO (2 h, Sat–Sun)
+- [x] **S2** `env/test_env.py`: transition frequencies, expected reward, edge cases (zero demand, huge demand, empty shelf), conservation. Push = **H2** (1 h, Sun)
+- [x] **S3** `model()` with sparse transitions, demand truncated at `d_max` (1.5 h, Mon) — done early with S2, its tests need it
 - [ ] **S4** `dp/value_iteration.py`, `dp/policy_iteration.py`, `dp/evaluate.py`. Push = **H4** (2 h, Mon–Tue)
 - [ ] **S5** `baselines/base_stock.py`: best S by grid search (**done with H4, Tue**); reproduce pilot table; **E1** heatmaps FIFO vs LIFO (1.5 h, Tue–Wed)
 - [ ] **S6** **E8**: re-solve for w in {0, 2, 5, 10, 20}; evaluate all with accounting profit; trade-off plot (1 h, Wed–Thu)
@@ -68,6 +68,8 @@ Start without waiting: SB3 install, DQN smoke test, data work. The wrapper start
 - [ ] If behind on Thu: drop E6b; present E6a plus the documented failure
 
 ## Everyone
+- [ ] After the H2 merge: Rey and Marcos pull `main` into their branches and run `.venv/bin/python -m pytest env/test_env.py`
+- [ ] Marcos: keep raw Kaggle downloads in `data/raw/` (git-ignored), commit only the small fitted-demand file
 - [ ] Code review: Shouvik → Marcos, Rey → Shouvik, Marcos → Rey (30 min, Fri, before freeze)
 - [ ] Check-ins (15 min): Sat 5, Tue 8, Fri 11
 - [ ] Slides Sat 12 – Sun 13; rehearsal Mon 14
