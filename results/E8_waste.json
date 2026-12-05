@@ -1,0 +1,148 @@
+{
+  "experiment": "E8",
+  "what": "optimal plan re-solved for each waste penalty w, scored with fixed accounting profit",
+  "params": {
+    "m": 3,
+    "Q": 10,
+    "lam": 5.0,
+    "p": 10,
+    "c": 6,
+    "h": 0.5,
+    "w": 5,
+    "b": 3,
+    "d_max": 30
+  },
+  "w_values": [
+    0,
+    2,
+    5,
+    10,
+    20
+  ],
+  "gamma": 0.99,
+  "vi_tol": 1e-10,
+  "seeds": "none (exact calculation)",
+  "profit_means": "p*sales - c*q - h*carried per day in the long run from a uniform start (no w or b)",
+  "waste_rate_means": "share of ordered loaves that expire",
+  "fill_rate_means": "share of customers served",
+  "reference_note": "reference = plan solved with w=0 and b=0 (no penalties); scored with the same accounting profit",
+  "training_reward_note": "training_reward includes each run's own w; never compare it across w",
+  "date": "2026-12-05",
+  "git": "7dfba212f6e97bfc3d4867f871df43d5dde36baa+uncommitted changes",
+  "table": {
+    "FIFO": [
+      {
+        "w": 0.0,
+        "profit": 17.82628150009507,
+        "waste_rate": 0.004609075393195941,
+        "fill_rate": 0.9755781414849515,
+        "mean_order": 4.900477377118452,
+        "training_reward": 17.45995362236935,
+        "vi_iterations": 2577
+      },
+      {
+        "w": 2.0,
+        "profit": 17.82628150009507,
+        "waste_rate": 0.004609075393195941,
+        "fill_rate": 0.9755781414849515,
+        "mean_order": 4.900477377118452,
+        "training_reward": 17.41478028298177,
+        "vi_iterations": 2577
+      },
+      {
+        "w": 5.0,
+        "profit": 17.82628150009507,
+        "waste_rate": 0.004609075393195941,
+        "fill_rate": 0.9755781414849515,
+        "mean_order": 4.900477377118452,
+        "training_reward": 17.3470202739004,
+        "vi_iterations": 2576
+      },
+      {
+        "w": 10.0,
+        "profit": 17.82628150009507,
+        "waste_rate": 0.004609075393195941,
+        "fill_rate": 0.9755781414849515,
+        "mean_order": 4.900477377118452,
+        "training_reward": 17.234086925431452,
+        "vi_iterations": 2576
+      },
+      {
+        "w": 20.0,
+        "profit": 17.82628150009507,
+        "waste_rate": 0.004609075393195941,
+        "fill_rate": 0.9755781414849515,
+        "mean_order": 4.900477377118452,
+        "training_reward": 17.00822022849355,
+        "vi_iterations": 2574
+      }
+    ],
+    "LIFO": [
+      {
+        "w": 0.0,
+        "profit": 16.25777319530535,
+        "waste_rate": 0.04859415073268615,
+        "fill_rate": 0.9353347122823936,
+        "mean_order": 4.915540055816716,
+        "training_reward": 15.287793879541278,
+        "vi_iterations": 2564
+      },
+      {
+        "w": 2.0,
+        "profit": 16.391245883196603,
+        "waste_rate": 0.038161826003122935,
+        "fill_rate": 0.9225190355647742,
+        "mean_order": 4.7956041905222735,
+        "training_reward": 14.863013391271124,
+        "vi_iterations": 2561
+      },
+      {
+        "w": 5.0,
+        "profit": 16.428639394963668,
+        "waste_rate": 0.027801172084955528,
+        "fill_rate": 0.9072646457132737,
+        "mean_order": 4.6660447413773305,
+        "training_reward": 14.389001516607143,
+        "vi_iterations": 2558
+      },
+      {
+        "w": 10.0,
+        "profit": 16.45972891314891,
+        "waste_rate": 0.02058671526710901,
+        "fill_rate": 0.8893710697865906,
+        "mean_order": 4.540325742207573,
+        "training_reward": 13.865591027200281,
+        "vi_iterations": 2555
+      },
+      {
+        "w": 20.0,
+        "profit": 16.207549584258928,
+        "waste_rate": 0.010390295000866065,
+        "fill_rate": 0.8597138535739774,
+        "mean_order": 4.343701608982826,
+        "training_reward": 13.20061056560727,
+        "vi_iterations": 2550
+      }
+    ]
+  },
+  "reference": {
+    "FIFO": {
+      "w": 0.0,
+      "profit": 17.80364448641483,
+      "waste_rate": 0.0020601751427892496,
+      "fill_rate": 0.9508450155858992,
+      "mean_order": 4.764039834375489,
+      "training_reward": 17.80364448641483,
+      "vi_iterations": 2579
+    },
+    "LIFO": {
+      "w": 0.0,
+      "profit": 16.482187094220862,
+      "waste_rate": 0.02533996360291922,
+      "fill_rate": 0.8975600292834072,
+      "mean_order": 4.604477437083037,
+      "training_reward": 16.482187094220862,
+      "vi_iterations": 2572
+    }
+  }
+}

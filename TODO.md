@@ -30,7 +30,7 @@ Tick a box when it is done AND pushed to `main` with tests passing.
 - [x] **S3** `model()` with sparse transitions, demand truncated at `d_max` — done early with S2, its tests need it
 - [x] **S4** `dp/value_iteration.py`, `dp/policy_iteration.py`, `dp/evaluate.py`. Push = **H4**
 - [x] **S5** `baselines/base_stock.py`: best S by grid search (**done with H4**); reproduce pilot table (matches); **E1** heatmaps FIFO vs LIFO (`results/E1_policy_heatmaps.png`)
-- [ ] **S6** **E8**: re-solve for w in {0, 2, 5, 10, 20}; evaluate all with accounting profit; trade-off plot
+- [x] **S6** **E8**: re-solve for w in {0, 2, 5, 10, 20}; evaluate all with accounting profit; trade-off plot (`results/E8_waste.*`, `results/E8_tradeoff.png`)
 - [ ] **S7** **E5** DP part: runtime and memory vs m = 2..6
 - [ ] **S8** Fill in course spreadsheet; review Marcos's code
 - [ ] **S9** Slides: problem, MDP, exact solution, E8
