@@ -1,0 +1,11 @@
+# Core (Act 1: DP, MC, SARSA, Q-learning are plain NumPy)
+numpy
+scipy
+matplotlib
+pandas
+pytest
+
+# Act 2 only (Marcos): Gymnasium wrapper + DQN
+gymnasium
+stable-baselines3
+torch
