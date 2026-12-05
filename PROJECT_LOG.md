@@ -34,11 +34,56 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **`.gitignore` updated:** also ignores `data/raw/`, `*.zip`, `*.7z`, `.ipynb_checkpoints/`. Why: the Favorita data is many GB and must not go into git; derived small files can still be committed.
 - **H2 ticked in TODO** on the basis that Shouvik merges `shouvik` into `main` right after (tests: 32/32). If the merge does not happen, untick it.
 
+### 2026-12-05 — Explainer website (`site/index.html`, `site/engine.js`)
+- **What:** an interactive page for people outside the course: play the baker for 14 days, see the perfect-plan map, watch a Q-learning learner practise, plain-words learner cards, the questions we want to answer, and our status. Published as a private artifact (link given to Shouvik); the files live in `site/` so anyone can edit them.
+- **`site/engine.js` is a small JavaScript copy of the shop, for the website only.** Why: the page must run in a browser with no server. It is NOT used for any result. Official numbers still come from the Python code and `results/`.
+- **Checked against Python:** expected one-day rewards for 5 (state, order) pairs match `env.model()` to 6 decimals. A quick value iteration in JS gave 17.34 (oldest first) and 14.41 (freshest first) per day for the perfect plan, and 17.34 / 13.72 for the best simple rule (S=8 and S=6), close to the spec's pilot table (17.35, 14.39, 13.71). These are unofficial cross-checks, not saved results.
+- **Status text is data at the top of `index.html`** (`STATUS_NEXT`, `STATUS`, `LEARNERS`, `QUESTIONS`, `TEAM`). Update those arrays as work moves, then republish. Marcos's items are marked "planned" because nothing from his lane is on `main` yet.
+- **Page shows no official results**, on purpose (rule 6). All numbers on it are labelled live demo.
+
+### 2026-12-05 — S4/S5: exact methods, simple rule, E1 (`dp/`, `baselines/`, `experiments/e1_dp.py`, `plots/e1_heatmaps.py`)
+- **Value iteration and policy iteration written from scratch** (NumPy + scipy sparse for the `P` matrices). Policy evaluation solves the linear system `(I - gamma P_pi) V = R_pi` with scipy's sparse solver instead of looping. Why: exact (no simulation noise) and fast; this is the standard way to evaluate a policy and still our own code for the algorithms.
+- **Value iteration stops when the largest change is below 1e-10.** About 2,560 passes at gamma 0.99 (0.05 s). Ties between equally good orders go to the smaller order. Policy iteration starts from "never order", switches only on a strict improvement (so ties cannot ping-pong), and needs 5 rounds.
+- **Stationary distribution (`mu`) is computed from a uniform start** (same as `env.reset()`), by moving the distribution forward in a "lazy" chain (stay put with probability 1/2). Why: it has the same long-run behaviour but cannot oscillate on periodic chains. Because some policies have several long-run groups of shelves, `mu` depends on the start; uniform is our fixed choice.
+- **`expected_flows` in `dp/evaluate.py` uses `env._outcome`** (a private method) instead of adding a public method to `env/`, to avoid changing shared code. Tests check that the flows rebuild `R` exactly and conserve units.
+- **Best order-up-to S is chosen by the exact discounted value averaged over a uniform start**, the same metric learners are judged on. The long-run average daily reward is reported alongside (the spec's pilot-table number). Both pick the same S (8 for FIFO, 6 for LIFO).
+- **E1 saves `results/E1_dp.npz` + `.json` and `results/E1_policy_heatmaps.png`.** The figure is plain matplotlib from the saved file, because Rey's shared plotting style (H3) is not on `main` yet. Swap it in once merged.
+- **Tests:** `dp/test_dp.py` (33) and `baselines/test_base_stock.py` (16), plus the 32 env tests. Includes the spec section 10 check: exact V vs 300 simulated 1000-day returns.
+
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
 - Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
 - Result: 4 of 5 were caught. Dropping the tail mass was NOT caught: at lam=5, d_max=30 the tail is about 1e-15, below test tolerance.
 - Fix: added `test_model_puts_demand_tail_mass_on_d_max` (d_max=3, where the tail is large). It fails when the tail is dropped, and passes with the code as written.
 
+### 2026-12-05 — Demo learner stalled about 6% below the perfect plan
+- Symptom: in the website's JS Q-learning demo, 8 different seeds all plateaued at 16.2 (oldest first) against 17.43 for the perfect plan, and 15x more practice (20k to 300k days) did not help.
+- Tried: removing the step-size floor (0.02) did nothing (same scores).
+- Cause (likely): scores start at 0 but true values are about 1700 (a daily score of 17 over a horizon of 100 days), so untried choices look worse than tried ones and are rarely revisited.
+- Fix: start every value at 1500 ("optimistic start"). Result over 8 seeds at 300k days: 17.0 to 17.3 (oldest first, perfect 17.43) and 13.6 to 14.3 (freshest first, perfect 14.55). Starting at 2500 was worse (9 to 15), so the starting value matters.
+- Note for Rey: if the Python Q-learning plateaus below the optimum with a gamma of 0.99, try an optimistic start before blaming the code.
+- Also fixed in the page: the `hidden` attribute was overridden by `display:grid` in CSS (panels showed when they should not), found while testing in the browser.
+
+### 2026-12-05 — Tests missed two bugs in `dp/evaluate.py` until we broke the code on purpose
+- Check: 9 deliberate breaks (wrong discount, wrong rows in `policy_matrix`, dropped demand tail in `expected_flows`, missing lost-sales penalty in `business_metrics`, un-normalised start, VI stopping early, PI switching on worse actions, PI stopping after one round).
+- Missed at first: (1) dropping the demand tail in `expected_flows` (tail is about 1e-15 at `d_max=30`, same reason as the earlier `model()` gap) and (2) forgetting the lost-sales penalty in `business_metrics` (my test only checked reward <= profit).
+- Fix: a `d_max=3` test for the tail, and a test that `business_metrics` reward equals `mu @ R_pi` from the model. Both now fail when broken.
+- Not fixed: "PI switches on worse actions" still passes. In this problem it behaves like the standard rule because the tie guard only matters when two orders tie exactly. Treated as an equivalent change, not a test gap.
+- Also: the first "never order" test failed on 1e-12 noise (the last sliver of probability on non-empty shelves). Loosened to 1e-9. Not a code bug.
+- Process slip: my first mutation script mangled its arguments and "passed" without applying any change. Rewrote it in Python and checked each target text exists.
+
 ## Results
-- Only numbers saved in `results/` (with settings) go here. _None yet._
+- Only numbers saved in `results/` (with settings) go here.
+- **E1 (exact, saved in `results/E1_dp.npz` and `.json`; gamma 0.99, m=3, Q=10, lam=5, p=10, c=6, h=0.5, w=5, b=3, d_max=30, no randomness).** Average daily training reward in the long run from a uniform start:
+
+  | Customers | Optimal | Best order-up-to | Best S | Gap | Constant order (always 5) |
+  |---|---|---|---|---|---|
+  | Oldest first (FIFO) | 17.35 | 17.35 | 8 | 0.0% | 13.89 |
+  | Freshest first (LIFO) | 14.39 | 13.71 | 6 | 4.7% | 10.03 |
+
+  This reproduces the spec's pilot table (17.35/17.35 at S=8; 14.39/13.71 at S=6, 4.7%).
+- **Business numbers from the same file** (accounting profit per day, waste rate = share of ordered loaves that expire, fill rate = share of customers served):
+  - FIFO, optimal and rule are identical: profit 17.83, waste 0.5%, fill 97.6%.
+  - LIFO, optimal: profit 16.43, waste 2.8%, fill 90.7%. LIFO, best rule: profit 16.18, waste 4.2%, fill 90.1%.
+- **Solver cost:** value iteration about 2,570 passes (0.05 s); policy iteration 5 rounds (0.007 s); the two agree on V.
+- **Caveat:** `E1_dp.json` records `git: ...+uncommitted changes` because it was run before committing. Re-run `python -m experiments.e1_dp` after the commit to stamp the real hash.

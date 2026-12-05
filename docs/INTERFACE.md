@@ -50,13 +50,23 @@ def accounting_profit(info, q, p=10, c=6, h=0.5) -> float   # p*sales - c*q - h*
 - **E7 (observe total):** the agent's table is indexed by `sum(state)`, but the saved policy is lifted to full states, `policy[i] = policy_total[sum(states[i])]`, so `evaluate.py` can score it exactly.
 - Order-up-to rule: `q = max(0, min(Q, S - sum(state)))`.
 
-## 5. Exact methods — `dp/` (Shouvik), signatures final at H4
-- `value_iteration(P, R, gamma, tol)`, `policy_iteration(P, R, gamma)` return `V`, `Q`, `policy`.
-- `policy_value(P, R, policy, gamma)` returns `V^pi` (exact, no simulation noise).
-- `stationary_distribution(P, policy)` returns `mu`.
-- Business metrics (accounting profit, waste rate, fill rate) for a policy, exact.
-- Best order-up-to `S` by grid search; lives in `baselines/base_stock.py`, delivered **with H4 on Tue 8** *(call: moved from Wed)*.
-- Until H4, Rey and Marcos evaluate by simulation.
+## 5. Exact methods: `dp/` and `baselines/` (final, H4)
+All take the exact model `(P, R)` from `env.model()`. Policies are int arrays of shape `(S,)`; `gamma` is 0.99.
+- `dp/value_iteration.py`: `value_iteration(P, R, gamma, tol=1e-10)` returns `(V, Q, policy, info)`; `info` has `iterations`, `residual`, `seconds`. Ties go to the smaller order.
+- `dp/policy_iteration.py`: `policy_iteration(P, R, gamma)` returns `(V, Q, policy, info)` (`iterations`, `seconds`).
+- `dp/evaluate.py`:
+  - `policy_value(P, R, policy, gamma)` is the exact `V^pi` (no simulation noise).
+  - `q_values(P, R, V, gamma)` is `Q[s, a]` given values `V`. For the optimum use `Q` from `value_iteration`.
+  - `stationary_distribution(P, policy, start=None)` is `mu`: long-run share of days per shelf, from a uniform start by default (like `reset()`). `mu*` is `mu` of the optimal policy.
+  - `policy_matrix(P, policy)` is `P_pi`.
+  - `expected_flows(env)` gives expected `sales`, `lost`, `waste`, `carried`, each `(S, A)`.
+  - `business_metrics(env, policy, P=None, flows=None)` returns `profit` (accounting, no `w` or `b`), `reward` (training reward), `waste_rate`, `fill_rate`, `mean_order`, `mu`. Pass `P` and `flows` to avoid recomputing them.
+- `baselines/base_stock.py`:
+  - `order_up_to_policy(env, S)`.
+  - `constant_order_policy(env)` (always order `floor(lam)`).
+  - `best_base_stock(env, P, R, gamma)` grid-searches `S` and returns `best_S`, `S_values`, `mean_value`, `avg_reward` and `policy`. `S` is chosen by the discounted value averaged over a uniform start; `avg_reward` is the long-run average daily reward (the pilot table's number).
+- Saved E1 results (`results/E1_dp.npz`, `E1_dp.json`) hold `V`, `Q`, `mu*`, the optimal and best-rule policies for FIFO and LIFO, keyed `FIFO_...` and `LIFO_...`.
+- For simulation-based work, `env.step` is all you need; the exact tools are for grading.
 
 ## 6. Results and figures
 - Each experiment saves `results/<ID>_<name>.npz` plus `results/<ID>_<name>.json`.
