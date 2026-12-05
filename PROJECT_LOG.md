@@ -1,0 +1,44 @@
+# PROJECT LOG
+
+Log every decision (and why) and every problem (and every fix tried, including failures).
+Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue 22 Dec 2026.
+
+## Decisions
+
+### 2026-12-05 — Repo setup
+- **`CLAUDE.md` stays out of git** (listed in `.gitignore`). Why: team decision; everyone keeps their own local copy.
+- **Python environment:** `.venv/` in the repo root (git-ignored), built with the system Python 3.15.2. Dependencies in `requirements.txt`, unpinned. Why: simplest option; each person rebuilds the venv locally.
+  - Setup: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
+  - Versions installed on Shouvik's machine: numpy 2.5.5, scipy 1.18.1, matplotlib 3.11.2, pandas 3.1.2, pytest 9.2.0, gymnasium 1.4.0, stable-baselines3 2.9.2, torch 2.15.0.
+- **`.gitignore`** now also ignores `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.DS_Store`. `results/` is deliberately NOT ignored: frozen results must be pushed (H6).
+- **`TODO.md`** holds one checklist per team member, copied from the work plan (IDs S/R/M match it).
+
+### 2026-12-05 — H1 interface decisions (details in `docs/INTERFACE.md`)
+- **`model()` format:** `P` = list of `scipy.sparse.csr_matrix` (one S×S per action), `R` = dense `(S, A)`. Why: same code for m=3..6 (E5); dense `(A,S,S)` is ~2.4e9 floats at m=5. Cost: scipy is a hard dependency.
+- **Demand clipped at `d_max=30` in both `step()` and `model()`.** Why: the simulator and model are then the same MDP, so the expected-reward test can agree exactly.
+- **State order:** `itertools.product(range(Q+1), repeat=m-1)`; state index = position. Why: everyone's Q-table rows line up.
+- **Order-up-to baseline moves to Tue 8 (with H4).** Why: H4 promised it Tue, but S5 was scheduled Wed, and Marcos needs it Wed–Thu.
+- **Seeds:** learning runs 0..4; evaluation simulations 1000..1019 (common random numbers). Why: spec asks for ≥5 seeds and shared random demand.
+- **Constructor gets `d_max` argument and a `state_index()` helper** (small additions to the spec's interface). Why: make the cut-off visible and give one place for the index mapping.
+- **`reset()` draws uniformly from all states.** Why: the spec says "random start state", and it matches exploring starts.
+- Parameter defaults are unchanged.
+- Status: written by Shouvik with Claude; Rey and Marcos confirmed (reported by Shouvik, 2026-12-05). H1 done.
+
+### 2026-12-05 — S1/S2 simulator (`env/perishable.py`, `env/test_env.py`)
+- **`model()` (S3) built now, not Monday.** Why: the spec's S2 tests (transition frequencies, expected reward) compare `step()` against `model()`, so H2 can't pass without it.
+- **One shared function `_outcome(state, q, d)`** does all non-random work (sell, waste, age, reward). `step()` draws `d` and calls it; `model()` loops over every `d`. Why: one copy of the logic, so simulator and model cannot drift apart. Cost: the frequency tests can't catch a logic bug in `_outcome` itself, so those are covered by hand-computed cases (FIFO, LIFO, zero demand, demand above stock, empty shelf) and a conservation check over all states.
+- **`rho` not None raises `NotImplementedError`.** Why: E9 is optional; failing loudly beats silently ignoring it.
+- **Bad actions raise `ValueError`.**
+- **Speed:** about 1.1 µs per `step()` call (100k steps in 0.11 s), so the 1M-step runs in Act 1 are cheap.
+- **Tests:** 32 pass (`.venv/bin/python -m pytest env/test_env.py`, ~2 s), covering every test in spec §7.
+- **`.gitignore` updated:** also ignores `data/raw/`, `*.zip`, `*.7z`, `.ipynb_checkpoints/`. Why: the Favorita data is many GB and must not go into git; derived small files can still be committed.
+- **H2 ticked in TODO** on the basis that Shouvik merges `shouvik` into `main` right after (tests: 32/32). If the merge does not happen, untick it.
+
+## Problems and fixes
+### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
+- Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
+- Result: 4 of 5 were caught. Dropping the tail mass was NOT caught: at lam=5, d_max=30 the tail is about 1e-15, below test tolerance.
+- Fix: added `test_model_puts_demand_tail_mass_on_d_max` (d_max=3, where the tail is large). It fails when the tail is dropped, and passes with the code as written.
+
+## Results
+- Only numbers saved in `results/` (with settings) go here. _None yet._
