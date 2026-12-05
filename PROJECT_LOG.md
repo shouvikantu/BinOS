@@ -34,11 +34,26 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **`.gitignore` updated:** also ignores `data/raw/`, `*.zip`, `*.7z`, `.ipynb_checkpoints/`. Why: the Favorita data is many GB and must not go into git; derived small files can still be committed.
 - **H2 ticked in TODO** on the basis that Shouvik merges `shouvik` into `main` right after (tests: 32/32). If the merge does not happen, untick it.
 
+### 2026-12-05 — Explainer website (`site/index.html`, `site/engine.js`)
+- **What:** an interactive page for people outside the course: play the baker for 14 days, see the perfect-plan map, watch a Q-learning learner practise, plain-words learner cards, the questions we want to answer, and our status. Published as a private artifact (link given to Shouvik); the files live in `site/` so anyone can edit them.
+- **`site/engine.js` is a small JavaScript copy of the shop, for the website only.** Why: the page must run in a browser with no server. It is NOT used for any result. Official numbers still come from the Python code and `results/`.
+- **Checked against Python:** expected one-day rewards for 5 (state, order) pairs match `env.model()` to 6 decimals. A quick value iteration in JS gave 17.34 (oldest first) and 14.41 (freshest first) per day for the perfect plan, and 17.34 / 13.72 for the best simple rule (S=8 and S=6), close to the spec's pilot table (17.35, 14.39, 13.71). These are unofficial cross-checks, not saved results.
+- **Status text is data at the top of `index.html`** (`STATUS_NEXT`, `STATUS`, `LEARNERS`, `QUESTIONS`, `TEAM`). Update those arrays as work moves, then republish. Marcos's items are marked "planned" because nothing from his lane is on `main` yet.
+- **Page shows no official results**, on purpose (rule 6). All numbers on it are labelled live demo.
+
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
 - Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
 - Result: 4 of 5 were caught. Dropping the tail mass was NOT caught: at lam=5, d_max=30 the tail is about 1e-15, below test tolerance.
 - Fix: added `test_model_puts_demand_tail_mass_on_d_max` (d_max=3, where the tail is large). It fails when the tail is dropped, and passes with the code as written.
+
+### 2026-12-05 — Demo learner stalled about 6% below the perfect plan
+- Symptom: in the website's JS Q-learning demo, 8 different seeds all plateaued at 16.2 (oldest first) against 17.43 for the perfect plan, and 15x more practice (20k to 300k days) did not help.
+- Tried: removing the step-size floor (0.02) did nothing (same scores).
+- Cause (likely): scores start at 0 but true values are about 1700 (a daily score of 17 over a horizon of 100 days), so untried choices look worse than tried ones and are rarely revisited.
+- Fix: start every value at 1500 ("optimistic start"). Result over 8 seeds at 300k days: 17.0 to 17.3 (oldest first, perfect 17.43) and 13.6 to 14.3 (freshest first, perfect 14.55). Starting at 2500 was worse (9 to 15), so the starting value matters.
+- Note for Rey: if the Python Q-learning plateaus below the optimum with a gamma of 0.99, try an optimistic start before blaming the code.
+- Also fixed in the page: the `hidden` attribute was overridden by `display:grid` in CSS (panels showed when they should not), found while testing in the browser.
 
 ## Results
 - Only numbers saved in `results/` (with settings) go here. _None yet._

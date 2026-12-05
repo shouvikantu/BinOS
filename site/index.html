@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BinOS Bakery Shelf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Direction: a supermarket shelf. Yellow shelf-edge price tags label each section; loaves change colour with age
+   (green = fresh, amber = one more day, red = last day), and that colour code is used everywhere. */
+:root {
+  --paper:#eceff3; --card:#ffffff; --ink:#122033; --muted:#556375; --line:#d3dae3;
+  --tag:#ffd23f; --tag-ink:#1a1500;
+  --fresh:#238a55; --soon:#c9820c; --gone:#cf3f38;
+  --ramp-lo:#e6edf6; --ramp-hi:#16396b; --on-lo:#122033; --on-hi:#ffffff;
+  --shadow:0 1px 0 rgba(18,32,51,.06), 0 10px 26px -14px rgba(18,32,51,.28);
+  --display:'Bricolage Grotesque', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --body:'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+  --mono:'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper:#0d1520; --card:#152131; --ink:#e7edf4; --muted:#9aabbe; --line:#243247;
+    --fresh:#46c486; --soon:#eeb04a; --gone:#ff6f65;
+    --ramp-lo:#152538; --ramp-hi:#6db4ff; --on-lo:#e7edf4; --on-hi:#08121f;
+    --shadow:0 1px 0 rgba(0,0,0,.4), 0 10px 26px -14px rgba(0,0,0,.7);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper:#0d1520; --card:#152131; --ink:#e7edf4; --muted:#9aabbe; --line:#243247;
+  --fresh:#46c486; --soon:#eeb04a; --gone:#ff6f65;
+  --ramp-lo:#152538; --ramp-hi:#6db4ff; --on-lo:#e7edf4; --on-hi:#08121f;
+  --shadow:0 1px 0 rgba(0,0,0,.4), 0 10px 26px -14px rgba(0,0,0,.7);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display:none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin:0; background:var(--paper); color:var(--ink); font:400 1.0625rem/1.62 var(--body); -webkit-font-smoothing:antialiased; }
+h1,h2,h3,h4 { font-family:var(--display); line-height:1.08; margin:0; text-wrap:balance; letter-spacing:-.015em; }
+h1 { font-weight:800; font-size:clamp(2.5rem, 6.4vw, 4.6rem); }
+h2 { font-weight:800; font-size:clamp(1.9rem, 4vw, 2.8rem); }
+h3 { font-weight:800; font-size:1.3rem; letter-spacing:-.01em; }
+h4 { font-weight:500; font-size:1rem; }
+p { margin:0; }
+a { color:inherit; }
+button { font:inherit; color:inherit; cursor:pointer; }
+:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+.wrap { width:min(1080px, 100% - 32px); margin-inline:auto; }
+.mono { font-family:var(--mono); font-variant-numeric:tabular-nums; }
+.muted { color:var(--muted); }
+.small { font-size:.9rem; }
+
+/* shelf-edge tag */
+.tag { display:inline-block; font:500 .74rem/1 var(--mono); letter-spacing:.09em; text-transform:uppercase; background:var(--tag); color:var(--tag-ink);
+  padding:.5em .8em .5em 1.25em; clip-path:polygon(.7em 0,100% 0,100% 100%,.7em 100%,0 50%); }
+
+/* top bar */
+.bar { position:sticky; top:0; z-index:20; background:color-mix(in oklab, var(--paper) 88%, transparent); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+.bar .wrap { display:flex; align-items:center; gap:20px; min-height:56px; }
+.brand { font:800 1.15rem var(--display); text-decoration:none; letter-spacing:-.02em; white-space:nowrap; }
+.nav { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; margin-left:auto; }
+.nav a { text-decoration:none; font-size:.92rem; font-weight:500; padding:8px 12px; border-radius:8px; white-space:nowrap; color:var(--muted); }
+.nav a:hover { background:var(--card); color:var(--ink); }
+
+/* sections */
+section { padding:clamp(56px, 9vw, 104px) 0 0; }
+.head { display:grid; gap:14px; max-width:720px; margin-bottom:34px; }
+.head p { color:var(--muted); font-size:1.12rem; }
+.head > .tag { justify-self:start; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:22px; }
+.grid2 { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:20px; }
+.grid3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:20px; }
+@media (max-width:820px) { .grid2, .grid3 { grid-template-columns:minmax(0,1fr); } }
+
+/* hero */
+.hero { padding-top:clamp(36px, 6vw, 72px); }
+.hero-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:clamp(24px,4vw,56px); align-items:center; }
+@media (max-width:900px) { .hero-grid { grid-template-columns:minmax(0,1fr); } }
+.hero h1 { margin:18px 0 20px; }
+.hero .lede { font-size:1.2rem; color:var(--muted); max-width:34em; }
+.cta { display:flex; flex-wrap:wrap; gap:12px; margin-top:26px; }
+.btn { display:inline-flex; align-items:center; gap:8px; border:2px solid var(--ink); background:var(--ink); color:var(--paper); border-radius:10px; padding:11px 18px; font-weight:600; text-decoration:none; }
+.btn:hover { transform:translateY(-1px); }
+.btn.ghost { background:transparent; color:var(--ink); }
+.btn.tagged { background:var(--tag); color:var(--tag-ink); border-color:var(--tag-ink); }
+.btn:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+.btn.small { padding:7px 12px; font-size:.9rem; border-radius:8px; }
+.now { margin-top:28px; display:flex; gap:14px; align-items:flex-start; padding:16px 18px; border:2px dashed var(--ink); border-radius:14px; max-width:34em; }
+.now b { font-family:var(--display); }
+.score-strip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-top:34px; }
+.score-strip div { border-top:3px solid var(--ink); padding-top:10px; }
+.score-strip .n { font:500 2rem/1 var(--mono); }
+.score-strip .l { font-size:.88rem; color:var(--muted); margin-top:6px; }
+@media (max-width:560px) { .score-strip { grid-template-columns:minmax(0,1fr); } }
+
+/* the shelf (used in hero and game) */
+.shelf { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
+.bin { background:color-mix(in oklab, var(--bincol) 10%, var(--card)); border:1.5px solid color-mix(in oklab, var(--bincol) 55%, var(--line)); border-radius:12px; padding:10px 10px 12px; min-height:128px; display:flex; flex-direction:column; gap:8px; }
+.bin.gone { --bincol:var(--gone); } .bin.soon { --bincol:var(--soon); } .bin.fresh { --bincol:var(--fresh); }
+.bin .lab { display:flex; justify-content:space-between; align-items:baseline; gap:6px; font-size:.78rem; line-height:1.2; color:var(--muted); }
+.bin .lab b { font:500 1.35rem/1 var(--mono); color:var(--bincol); }
+.loaves { display:flex; flex-wrap:wrap; gap:3px; align-content:flex-start; color:var(--bincol); }
+.loaf { width:26px; height:16px; }
+.bin.ghost { border-style:dashed; }
+.bin.ghost .loaves { opacity:.55; }
+@media (max-width:420px) { .loaf { width:20px; height:13px; } .bin { padding:8px; } }
+.ticker { margin-top:14px; font:400 .95rem/1.5 var(--mono); min-height:3em; }
+.ticker .bad { color:var(--gone); } .ticker .ok { color:var(--fresh); }
+.live { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px; }
+.live .t { font:500 .78rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--gone); margin-right:6px; animation:pulse 1.6s infinite; }
+@keyframes pulse { 50% { opacity:.25; } }
+@media (prefers-reduced-motion: reduce) { .dot { animation:none; } html { scroll-behavior:auto; } * { transition:none !important; animation:none !important; } }
+
+/* tricky things */
+.tricky h3 { margin:10px 0 6px; }
+.tricky .num { font:500 .8rem var(--mono); color:var(--muted); }
+
+/* segmented control */
+.seg { display:inline-flex; border:1.5px solid var(--ink); border-radius:10px; overflow:hidden; }
+.seg button { border:0; background:transparent; padding:8px 14px; font-weight:500; font-size:.92rem; }
+.seg button[aria-pressed="true"] { background:var(--ink); color:var(--paper); }
+.toolbar { display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; margin-bottom:18px; }
+.toolbar .q { font-size:.92rem; color:var(--muted); }
+
+/* game */
+.game { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:20px; align-items:start; }
+@media (max-width:900px) { .game { grid-template-columns:minmax(0,1fr); } }
+.dayhead { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px; flex-wrap:wrap; gap:6px; }
+.dayhead .d { font:800 1.5rem var(--display); }
+.dayhead .tot { font:500 1rem var(--mono); }
+.pos { color:var(--fresh); } .neg { color:var(--gone); }
+.order { margin-top:16px; display:grid; gap:12px; }
+.order-row { display:flex; align-items:center; gap:12px; }
+.order-row input[type=range] { flex:1; accent-color:var(--fresh); min-width:0; height:32px; }
+.step { width:40px; height:40px; border-radius:10px; border:1.5px solid var(--ink); background:var(--card); font-size:1.3rem; font-weight:600; line-height:1; }
+.bigq { font:500 2rem/1 var(--mono); min-width:2ch; text-align:center; }
+.actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.hint { font-size:.92rem; color:var(--muted); min-height:1.4em; }
+.result { margin-top:16px; border-top:1px dashed var(--line); padding-top:14px; display:grid; gap:12px; }
+.custs { display:flex; flex-wrap:wrap; gap:5px; }
+.cust { width:22px; height:22px; border-radius:50%; display:grid; place-items:center; font-size:.7rem; font-weight:700; animation:pop .35s both; }
+.cust.yes { background:var(--fresh); color:#fff; }
+.cust.no { border:2px solid var(--gone); color:var(--gone); }
+@keyframes pop { from { transform:scale(.3); opacity:0; } }
+.ledger { width:100%; border-collapse:collapse; font-size:.95rem; }
+.ledger td { padding:5px 0; border-bottom:1px dotted var(--line); }
+.ledger td:last-child { text-align:right; font-family:var(--mono); }
+.ledger tr.sum td { font-weight:600; border-bottom:0; border-top:2px solid var(--ink); }
+.prices { display:grid; gap:0; }
+.prices .row { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px dotted var(--line); font-size:.95rem; }
+.prices .row span:last-child { font-family:var(--mono); white-space:nowrap; }
+.prices h3 { margin-bottom:6px; }
+.final { display:grid; gap:14px; }
+.bars { display:grid; gap:10px; }
+.barrow { display:grid; grid-template-columns:minmax(96px, 150px) minmax(0,1fr) 64px; gap:10px; align-items:center; font-size:.93rem; }
+.barrow .tr { height:22px; background:color-mix(in oklab, var(--line) 55%, transparent); border-radius:6px; position:relative; overflow:hidden; }
+.barrow .fill { position:absolute; inset:0 auto 0 0; border-radius:6px; background:var(--ink); transition:width .7s cubic-bezier(.2,.8,.2,1); }
+.barrow.you .fill { background:var(--tag); box-shadow:inset 0 0 0 2px var(--tag-ink); }
+.barrow.perf .fill { background:var(--fresh); }
+.barrow .v { font-family:var(--mono); text-align:right; }
+@media (max-width:480px) { .barrow { grid-template-columns:minmax(0,1fr) 56px; } .barrow .tr { grid-column:1 / -1; order:3; } }
+
+/* heatmap */
+.heatwrap { display:grid; gap:12px; }
+.heat { display:grid; grid-template-columns:auto repeat(11, minmax(0,1fr)); gap:2px; font-family:var(--mono); }
+.heat .hd { font-size:.7rem; color:var(--muted); display:grid; place-items:center; min-height:20px; }
+.heat .cell { border:0; border-radius:4px; aspect-ratio:1; min-width:0; padding:0; font:500 .8rem/1 var(--mono);
+  background:color-mix(in oklab, var(--ramp-hi) calc(var(--p) * 1%), var(--ramp-lo));
+  color:var(--on-lo); }
+.heat .cell.hi { color:var(--on-hi); }
+.heat .cell:hover { outline:2px solid var(--ink); outline-offset:-2px; }
+.heat .cell[aria-pressed="true"] { outline:3px solid var(--tag); outline-offset:-1px; box-shadow:0 0 0 2px var(--tag-ink); position:relative; z-index:1; }
+@media (max-width:420px) { .heat .cell { font-size:.66rem; } }
+.axis { display:flex; justify-content:space-between; font-size:.82rem; color:var(--muted); }
+.readout { background:color-mix(in oklab, var(--tag) 22%, var(--card)); border:1.5px solid var(--tag-ink); border-radius:12px; padding:12px 14px; font-size:1rem; }
+:root[data-theme="dark"] .readout, .readout { color:var(--ink); }
+.callout { border-left:6px solid var(--tag-ink); background:var(--card); border-radius:0 12px 12px 0; padding:14px 18px; border-top:1px solid var(--line); border-right:1px solid var(--line); border-bottom:1px solid var(--line); }
+.stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:18px 0; }
+@media (max-width:700px) { .stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.stat { border-top:3px solid var(--ink); padding-top:8px; }
+.stat .n { font:500 1.6rem/1.1 var(--mono); }
+.stat .l { font-size:.82rem; color:var(--muted); }
+.chart { width:100%; height:auto; display:block; }
+.chart text { font-family:var(--mono); font-size:11px; fill:var(--muted); }
+.chart .gridl { stroke:var(--line); stroke-width:1; }
+.chart .lineL { stroke:var(--ink); stroke-width:2.5; fill:none; stroke-linejoin:round; }
+.chart .lineP { stroke:var(--fresh); stroke-width:2; stroke-dasharray:6 4; }
+.chart .lineR { stroke:var(--soon); stroke-width:2; stroke-dasharray:2 4; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:.88rem; color:var(--muted); margin-top:6px; }
+.legend i { display:inline-block; width:22px; height:0; border-top:3px solid; vertical-align:middle; margin-right:6px; }
+
+/* learner cards */
+.learner { padding:0; overflow:hidden; }
+.learner summary { list-style:none; cursor:pointer; padding:20px 22px; display:grid; gap:8px; }
+.learner summary::-webkit-details-marker { display:none; }
+.learner summary .who { display:flex; justify-content:space-between; gap:10px; align-items:center; }
+.learner summary h3 { font-size:1.2rem; }
+.learner .plus { font:500 1.4rem/1 var(--mono); transition:transform .2s; }
+.learner[open] .plus { transform:rotate(45deg); }
+.learner .body { padding:0 22px 22px; display:grid; gap:12px; border-top:1px dashed var(--line); padding-top:16px; }
+.learner .body b { font-family:var(--display); }
+.chip { display:inline-block; font:500 .74rem var(--mono); padding:3px 8px; border-radius:99px; border:1.5px solid currentColor; white-space:nowrap; }
+.chip.done { color:var(--fresh); } .chip.now { color:var(--soon); } .chip.next { color:var(--muted); } .chip.later { color:var(--muted); border-style:dashed; }
+
+/* questions */
+.qlist { display:grid; gap:10px; }
+.qitem { background:var(--card); border:1px solid var(--line); border-radius:14px; }
+.qitem summary { list-style:none; cursor:pointer; padding:16px 18px; display:flex; gap:14px; align-items:center; font-weight:600; }
+.qitem summary::-webkit-details-marker { display:none; }
+.qitem summary .k { font:500 .78rem var(--mono); color:var(--muted); min-width:2.6em; }
+.qitem summary .plus { margin-left:auto; font:500 1.3rem var(--mono); transition:transform .2s; }
+.qitem[open] summary .plus { transform:rotate(45deg); }
+.qitem .a { padding:0 18px 18px 18px; display:grid; gap:10px; color:var(--muted); }
+.qitem .a b { color:var(--ink); }
+
+/* status */
+.next-card { display:grid; grid-template-columns:auto minmax(0,1fr); gap:20px; align-items:start; background:var(--tag); color:var(--tag-ink); border:2px solid var(--tag-ink); border-radius:18px; padding:clamp(18px,3vw,30px); margin-bottom:26px; box-shadow:var(--shadow); }
+.next-card .big { font:800 clamp(1.5rem,3vw,2.1rem)/1.05 var(--display); }
+.next-card p { margin-top:10px; max-width:46em; }
+@media (max-width:560px) { .next-card { grid-template-columns:minmax(0,1fr); } }
+.board { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; align-items:start; }
+@media (max-width:1000px) { .board { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+@media (max-width:560px) { .board { grid-template-columns:minmax(0,1fr); } }
+.col h3 { display:flex; align-items:center; gap:8px; font-size:1rem; margin-bottom:12px; }
+.col .items { display:grid; gap:10px; }
+.item { background:var(--card); border:1px solid var(--line); border-left-width:5px; border-radius:10px; padding:12px 14px; display:grid; gap:5px; font-size:.95rem; }
+.item.done { border-left-color:var(--fresh); } .item.now { border-left-color:var(--soon); } .item.next, .item.later { border-left-color:var(--muted); }
+.item b { font-family:var(--display); font-size:1.02rem; }
+.item .own { font:500 .74rem var(--mono); color:var(--muted); }
+.item p { color:var(--muted); font-size:.92rem; }
+
+/* team + glossary */
+.person h3 { margin:10px 0 6px; }
+.avatar { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; font:800 1.25rem var(--display); background:var(--ink); color:var(--paper); }
+.gloss { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 28px; }
+@media (max-width:700px) { .gloss { grid-template-columns:minmax(0,1fr); } }
+.gloss .row { display:flex; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:1px dotted var(--line); font-size:.95rem; }
+.gloss .row span:last-child { color:var(--muted); text-align:right; font-family:var(--mono); font-size:.85rem; }
+footer { padding:64px 0 56px; color:var(--muted); font-size:.92rem; }
+.demo-note { font-size:.86rem; color:var(--muted); margin-top:12px; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="loaf" viewBox="0 0 32 20">
+    <path d="M3 12c0-5 5-9 13-9s13 4 13 9c0 3-2 5-5 5H8c-3 0-5-2-5-5z" fill="currentColor"/>
+    <path d="M11 6.5l3 4M17 5.5l3 5M23 6.5l2 4" stroke="var(--card)" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+  </symbol>
+</svg>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#top">BinOS</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#play">Be the baker</a>
+      <a href="#plan">Perfect plan</a>
+      <a href="#learn">Watch it learn</a>
+      <a href="#learners">The learners</a>
+      <a href="#questions">Our questions</a>
+      <a href="#status">Progress</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="tag">A course project · learning by trying</span>
+        <h1>How many loaves should a shop bake tomorrow?</h1>
+        <p class="lede">Every morning a shop has to guess. Bake too few and customers leave empty-handed. Bake too many and good bread goes in the bin. We are teaching a computer to make that guess well, then checking its work against the best possible answer.</p>
+        <div class="cta">
+          <a class="btn tagged" href="#play">Be the baker for 14 days</a>
+          <a class="btn ghost" href="#status">See where we are</a>
+        </div>
+        <div class="now" role="note">
+          <span class="tag" style="flex:none">Right now</span>
+          <p><b>Building the referee.</b> A program that works out the perfect ordering plan, so every learner we build can be graded against it.</p>
+        </div>
+      </div>
+      <div class="card" aria-label="A shop running by itself">
+        <div class="live"><span class="t"><span class="dot"></span>A shop running itself</span>
+          <button class="btn ghost small" id="h-pause" type="button">Pause</button></div>
+        <div class="shelf" id="h-shelf"></div>
+        <div class="ticker" id="h-ticker" aria-live="off"></div>
+        <p class="small muted" style="margin-top:10px">This shop follows a simple rule of thumb: every morning, top the shelf up to the same number of loaves. Watch bread go from fresh, to last day, to the bin.</p>
+      </div>
+    </div>
+    <div class="score-strip" aria-label="Project scoreboard">
+      <div><div class="n">32</div><div class="l">automated checks passing on our pretend shop</div></div>
+      <div><div class="n">3 of 4</div><div class="l">kinds of learner written so far</div></div>
+      <div><div class="n">0</div><div class="l">official results yet. We only quote numbers we have saved and can reproduce.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TRICKY ================= -->
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="tag">Shelf 01 · why it is hard</span>
+      <h2>Three things make this a real puzzle</h2>
+      <p>If bread never went off and customers were predictable, you would just order the same amount every day. Neither is true.</p>
+    </div>
+    <div class="grid3 tricky">
+      <div class="card"><span class="num">01</span><h3>Customers are random</h3><p class="muted">On an average day about 5 people want bread. Some days it is 2, some days 9. Nobody can know in advance.</p></div>
+      <div class="card"><span class="num">02</span><h3>Bread has a clock</h3><p class="muted">A loaf stays good for 3 days. On its last day it either sells or goes in the bin, and you pay for it either way.</p></div>
+      <div class="card"><span class="num">03</span><h3>Today's choice echoes</h3><p class="muted">Whatever you do not sell today is sitting on tomorrow's shelf, which changes what tomorrow's best order is. Decisions chain together.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PLAY ================= -->
+<section id="play">
+  <div class="wrap">
+    <div class="head">
+      <span class="tag">Shelf 02 · try it yourself</span>
+      <h2>Be the baker</h2>
+      <p>Fourteen days. Each morning you see what is left on the shelf and choose how many fresh loaves to order. When the fortnight ends, we replay the exact same customers for two other bakers and compare. Same customers means a fair fight.</p>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Which loaf do customers grab">
+        <button type="button" id="g-fifo" aria-pressed="true">Customers take the oldest loaf</button>
+        <button type="button" id="g-lifo" aria-pressed="false">Customers dig for the freshest</button>
+      </div>
+      <span class="q">Changing this starts a new game.</span>
+    </div>
+    <div class="game">
+      <div class="card" id="g-card">
+        <div class="dayhead"><span class="d" id="g-day">Day 1 of 14</span><span class="tot" id="g-total">Score 0</span></div>
+        <div class="shelf" id="g-shelf"></div>
+        <div class="order" id="g-order">
+          <div class="muted small">Order fresh loaves for today. They arrive before the doors open.</div>
+          <div class="order-row">
+            <button class="step" type="button" id="g-minus" aria-label="One fewer loaf">−</button>
+            <input type="range" id="g-q" min="0" max="10" value="5" aria-label="Loaves to order">
+            <button class="step" type="button" id="g-plus" aria-label="One more loaf">+</button>
+            <span class="bigq" id="g-qout">5</span>
+          </div>
+          <div class="actions">
+            <button class="btn tagged" type="button" id="g-go">Open the shop</button>
+            <button class="btn ghost small" type="button" id="g-hint">Ask the perfect plan</button>
+            <span class="hint" id="g-hinttext"></span>
+          </div>
+        </div>
+        <div class="result" id="g-result" hidden></div>
+      </div>
+      <div class="card prices">
+        <h3>The price list</h3>
+        <p class="small muted" style="margin-bottom:6px">Your score for a day is money in minus money out, with two small extra penalties.</p>
+        <div class="row"><span>Sell a loaf</span><span class="pos">+10</span></div>
+        <div class="row"><span>Buy a loaf from the bakery</span><span class="neg">−6</span></div>
+        <div class="row"><span>Keep a loaf overnight</span><span class="neg">−0.5</span></div>
+        <div class="row"><span>Bin a loaf that went off</span><span class="neg">−5</span></div>
+        <div class="row"><span>Customer leaves empty-handed</span><span class="neg">−3</span></div>
+        <p class="small muted" style="margin-top:12px">The last two are not real money. They nudge the computer to care about wasted food and disappointed customers, which is the whole point. When we report profit, we leave them out.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PLAN ================= -->
+<section id="plan">
+  <div class="wrap">
+    <div class="head">
+      <span class="tag">Shelf 03 · the answer key</span>
+      <h2>The perfect plan</h2>
+      <p>For a small shop we can do something remarkable: work out the best possible order for <em>every</em> shelf situation, by pure calculation, with no guessing and no practice. We call it the perfect plan. It is our answer key, and everything the learners do gets graded against it.</p>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Which loaf do customers grab (perfect plan)">
+        <button type="button" id="p-fifo" aria-pressed="true">Oldest loaf first</button>
+        <button type="button" id="p-lifo" aria-pressed="false">Freshest first</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card heatwrap">
+        <div class="axis"><span>Down: loaves on their <b style="color:var(--gone)">last day</b></span><span>Across: loaves with <b style="color:var(--soon)">one more day</b></span></div>
+        <div class="heat" id="p-heat" role="group" aria-label="Perfect plan: loaves to order for every shelf"></div>
+        <div class="readout" id="p-read" aria-live="polite"></div>
+      </div>
+      <div style="display:grid; gap:16px; align-content:start">
+        <div class="callout"><b>How to read the map.</b> Each square is one possible shelf. Its number is how many fresh loaves the perfect plan orders. Click any square to see the shelf in words.</div>
+        <div class="callout"><b>What to notice.</b> The fuller the shelf, the fewer loaves it orders. And loaves that must sell today count differently from loaves that still have a day left, because tomorrow's shelf depends on both.</div>
+        <div class="callout" id="p-compare"></div>
+      </div>
+    </div>
+    <p class="demo-note">This map is calculated live in your browser by a small copy of our shop. It is a demonstration. Our official numbers come from our Python code and will be saved with their settings before we quote them.</p>
+  </div>
+</section>
+
+<!-- ================= LEARN ================= -->
+<section id="learn">
+  <div class="wrap">
+    <div class="head">
+      <span class="tag">Shelf 04 · the big idea</span>
+      <h2>Watch a computer learn</h2>
+      <p>Now take away the answer key. This learner is not told the rules of the shop and has never seen the perfect plan. It only gets a score at the end of each day. It starts out hopeful, assuming every choice might be wonderful, tries them at random, notices which ones led to higher scores, and slowly settles on the good ones. Press a button and let it practise.</p>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Which loaf do customers grab (learner)">
+        <button type="button" id="l-fifo" aria-pressed="true">Oldest loaf first</button>
+        <button type="button" id="l-lifo" aria-pressed="false">Freshest first</button>
+      </div>
+      <div class="actions">
+        <button class="btn tagged small" type="button" data-days="1000">Practise 1,000 days</button>
+        <button class="btn tagged small" type="button" data-days="20000">20,000 days</button>
+        <button class="btn tagged small" type="button" data-days="300000">300,000 days</button>
+        <button class="btn ghost small" type="button" id="l-reset">Start over</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card heatwrap">
+        <h3>What the learner would order</h3>
+        <div class="heat" id="l-heat" role="group" aria-label="Learner's choices for every shelf"></div>
+      </div>
+      <div class="card heatwrap">
+        <h3>What the perfect plan orders</h3>
+        <div class="heat" id="l-perfect" role="group" aria-label="Perfect plan for every shelf"></div>
+      </div>
+    </div>
+    <div class="readout" id="l-read" style="margin-top:16px" aria-live="polite"></div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><div class="n" id="s-days">0</div><div class="l">days of practice</div></div>
+      <div class="stat"><div class="n" id="s-now">0</div><div class="l">learner's average daily score</div></div>
+      <div class="stat"><div class="n" id="s-perf">0</div><div class="l">perfect plan's daily score</div></div>
+      <div class="stat"><div class="n" id="s-rule">0</div><div class="l">simple rule of thumb's daily score</div></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:10px">Score per day as it practises</h3>
+      <svg class="chart" id="l-chart" viewBox="0 0 640 270" role="img" aria-label="Learner's average daily score against days of practice"></svg>
+      <div class="legend">
+        <span><i style="border-color:var(--ink)"></i>The learner</span>
+        <span><i style="border-color:var(--fresh); border-top-style:dashed"></i>Perfect plan</span>
+        <span><i style="border-color:var(--soon); border-top-style:dotted"></i>Rule of thumb</span>
+      </div>
+      <p class="small muted" style="margin-top:10px" id="l-agree"></p>
+    </div>
+    <div class="grid2" style="margin-top:20px">
+      <div class="callout"><b>What you just watched has a name.</b> Learning by trying things and getting scored is called <i>reinforcement learning</i>, and it is what our course is about. The learner above is a method called Q-learning, one of the four we are building.</div>
+      <div class="callout"><b>Why match the map only roughly?</b> Some shelves almost never happen, so the learner has little to learn from, and sometimes two different orders are almost equally good. So we grade a learner by how much score it loses on the shelves that matter, not by how many squares match.</div>
+    </div>
+    <p class="demo-note">A live demonstration running in your browser, not one of our official results.</p>
+  </div>
+</section>
+
+<!-- ================= LEARNERS ================= -->
+<section id="learners">
+  <div class="wrap">
+    <div class="head">
+      <span class="tag">Shelf 05 · the line-up</span>
+      <h2>Meet the learners</h2>
+      <p>One planner who thinks, three learners who practise, and one who uses something like a brain for shops too big for the others. Open a card to see how each one works.</p>
+    </div>
+    <div class="grid2" id="learner-list"></div>
+  </div>
+</section>
+
+<!-- ================= QUESTIONS ================= -->
+<section id="questions">
+  <div class="wrap">
+    <div class="head">
+      <span class="tag">Shelf 06 · what we want to find out</span>
+      <h2>The questions behind the experiments</h2>
+      <p>Building the learners is only half the job. The other half is asking sharp questions and answering them with evidence. These are ours, in plain words.</p>
+    </div>
+    <div class="qlist" id="q-list"></div>
+  </div>
+</section>
+
+<!-- ================= STATUS ================= -->
+<section id="status">
+  <div class="wrap">
+    <div class="head">
+      <span class="tag">Shelf 07 · where we are</span>
+      <h2>What is done, what is next</h2>
+      <p>This page is updated as the project moves. Nothing here is marked finished until it has been tested.</p>
+    </div>
+    <div class="next-card" id="next-card"></div>
+    <div class="board" id="board"></div>
+    <p class="demo-note">Honest status: so far we have built the tools. We have not yet run the experiments, so we have no official results to show.</p>
+  </div>
+</section>
+
+<!-- ================= TEAM ================= -->
+<section>
+  <div class="wrap">
+    <div class="head">
+      <span class="tag">Shelf 08 · the people</span>
+      <h2>Three people, three lanes</h2>
+    </div>
+    <div class="grid3" id="team"></div>
+    <div class="card" style="margin-top:20px">
+      <h3 style="margin-bottom:6px">If you want the textbook words</h3>
+      <p class="small muted" style="margin-bottom:10px">We use everyday words on this page. Here is how they map to the names in the course.</p>
+      <div class="gloss" id="gloss"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>BinOS is a student project for a reinforcement learning course, built by Shouvik, Rey and Marcos. The games and demos on this page run entirely in your browser using a small copy of our shop rules.</p>
+  </div>
+</footer>
+
+<script src="engine.js"></script>
+<script>
+(function () {
+'use strict';
+var S = window.Shop, NA = S.NA;
+
+/* ============ editable content: update these as the project moves ============ */
+var STATUS_NEXT = {
+  title: 'Build the referee',
+  body: 'A program that works out the perfect ordering plan for any shop, and grades any other plan against it. It comes first because everyone else is waiting on it: Rey cannot measure how close the learners get without it, and Marcos cannot grade the deep-brain learner without it. After it, we build the best simple rule of thumb, so there is something fair to compare against.',
+  owner: 'Shouvik'
+};
+var STATUS = [
+  { col: 'done', title: 'Agreed the plan', owner: 'Everyone', body: 'We wrote down the rules of our pretend shop and how our programs plug together, so three people can build at the same time without stepping on each other.' },
+  { col: 'done', title: 'Built the pretend shop', owner: 'Shouvik', body: 'A program that plays out one shop day: delivery, customers, selling, the bin, ageing and money. It handles customers who take the oldest loaf and customers who dig for the freshest.' },
+  { col: 'done', title: 'Built the answer key', owner: 'Shouvik', body: 'The same shop can also list the exact odds of every outcome. That is what makes it possible to calculate a perfect plan later.' },
+  { col: 'done', title: 'Proved the shop works', owner: 'Shouvik', body: '32 automated checks, including days worked out by hand and 100,000 random days compared with the exact odds. We even broke the code on purpose in five ways to make sure the checks notice. One slipped through, so we added a check for it.' },
+  { col: 'done', title: 'Wrote three learners', owner: 'Rey', body: 'The story learner, the cautious step learner and the optimistic step learner, plus the chart tools, tried out on a tiny toy problem. Written and waiting to be merged into the main project.' },
+  { col: 'now', title: 'Build the referee', owner: 'Shouvik', body: 'The perfect-plan calculator and the grading tools. This is the one thing the whole team is waiting on.' },
+  { col: 'next', title: 'Best simple rule of thumb', owner: 'Shouvik', body: 'Find the best "top the shelf up to N loaves" rule, so learners are compared with something a real shop would actually use.' },
+  { col: 'next', title: 'Run the learners on the real shop', owner: 'Rey', body: 'Let each learner practise on the real shop and grade it against the perfect plan, with several repeats so luck does not fool us.' },
+  { col: 'next', title: 'Check against real bread sales', owner: 'Marcos', body: 'Do real customers look like our "about 5 a day" assumption? We will fit real store data and say honestly where it falls short.' },
+  { col: 'next', title: 'Set up the deep-brain learner', owner: 'Marcos', body: 'Get the neural-network tools working and try them first on the small shop, where we know the right answer.' },
+  { col: 'later', title: 'Experiments and figures', owner: 'Everyone', body: 'Answer the questions above: what the perfect plan looks like, how close learners get, whether bread age matters, waste versus profit, and what breaks in bigger shops.' },
+  { col: 'later', title: 'Talk and report', owner: 'Everyone', body: 'Turn the evidence into a presentation and a written report, including what failed and why.' }
+];
+var LEARNERS = [
+  { name: 'The Planner', real: 'value iteration and policy iteration', chip: 'next', chipText: 'being built', who: 'Shouvik',
+    short: 'Knows the full rulebook. Works out the perfect plan by thinking, with no practice.',
+    plain: 'Imagine a chess player who is handed the complete rules and every probability, then sits down and works out the best move for every possible position. No games played, just careful calculation, repeated until the answers stop changing.',
+    how: 'It starts with a guess for how good each shelf is, then improves the guess again and again using the odds of what happens next, until nothing changes. The final guesses are the true values, and the best order falls out of them.',
+    good: 'Gives the exact best answer. This is our referee.', bad: 'Needs the whole rulebook, and the work explodes as shops get bigger. That limit is exactly what we want to show.' },
+  { name: 'The Story Learner', real: 'Monte Carlo control', chip: 'done', chipText: 'written', who: 'Rey',
+    short: 'Lives through whole stretches of shop life, then looks back and learns from how it went.',
+    plain: 'Like a baker who only reflects at the end of each season: "that order on that shelf led to this total score". Over many seasons the good habits stand out.',
+    how: 'It plays 500 days, then credits each choice with the score that followed. It tries random choices some of the time so it keeps discovering new things. It does not need the rulebook.',
+    good: 'Simple idea. Needs no rulebook. Honest about what actually happened.', bad: 'Slow and noisy: one unlucky season can mislead it, and it only learns once a whole story is over.' },
+  { name: 'The Cautious Step Learner', real: 'SARSA', chip: 'done', chipText: 'written', who: 'Rey',
+    short: 'Learns after every single day, judging each choice by what it actually did next.',
+    plain: 'A baker who updates their habits every evening. Because it counts its own occasional silly experiments when judging, it learns to play it safe near risky choices.',
+    how: 'After each day it compares what it expected to score with what happened plus its next real choice, and nudges its expectation toward the result.',
+    good: 'Learns fast, steadily and safely.', bad: 'Because it counts its own experiments, it can settle for a slightly cautious plan.' },
+  { name: 'The Optimistic Step Learner', real: 'Q-learning', chip: 'done', chipText: 'written', who: 'Rey',
+    short: 'Learns after every day, but assumes it will make the best choice tomorrow. This is the one you watched above.',
+    plain: 'The same daily habit as the cautious learner, with one twist: when judging a choice it imagines the best follow-up rather than the one it really made. That makes it bolder.',
+    how: 'After each day it nudges its estimate toward "today\'s score plus the best I could do tomorrow". Run it long enough and it can reach the perfect plan.',
+    good: 'Powerful and widely used. Can learn the best plan even while exploring.', bad: 'Needs a score card entry for every shelf and order. With millions of shelves, that table will not fit.' },
+  { name: 'The Deep Brain', real: 'DQN (a neural network)', chip: 'next', chipText: 'planned', who: 'Marcos',
+    short: 'For shops far too big for a table. Learns patterns instead of memorising every shelf.',
+    plain: 'If bread stays good for 8 days instead of 3, the number of different shelves runs into the millions. A neural network does not store a score for each one. It learns a general feel, so shelves it has never seen still get a sensible answer.',
+    how: 'It is the optimistic step learner with its score card replaced by a neural network. We use a ready-made library for this one, because the three above already show how the inner workings behave.',
+    good: 'Can cope with huge shops.', bad: 'Can be fussy and hard to diagnose. We will test it first on the small shop, where we know the right answer, to see how far off it is before trusting it on big ones.' }
+];
+var QUESTIONS = [
+  { k: 'Q1', q: 'What does the perfect plan look like, and when is a simple rule enough?', a: ['<b>Why it matters:</b> real shops use simple rules like "top the shelf up to N loaves". If that is already perfect, there is little for a learner to add.', '<b>What we do:</b> compare the perfect plan with the best simple rule, for both kinds of customer. Early signs from a pilot check: the rule is excellent when customers take the oldest loaf, and loses a few percent when they dig for the freshest. We will confirm this properly.'] },
+  { k: 'Q2', q: 'How close do the learners get, and how fast?', a: ['<b>Why it matters:</b> this is the heart of the course, learning algorithms chasing a known best answer.', '<b>What we do:</b> run each learner several times with different luck, and chart how far its score is from the perfect plan as it practises.'] },
+  { k: 'Q3', q: 'Do they get it right where it matters?', a: ['<b>Why it matters:</b> a learner can look bad on shelves that almost never occur and still run a great shop.', '<b>What we do:</b> weigh each mistake by how often that shelf really comes up, and draw a map of which shelves were practised most.'] },
+  { k: 'Q4', q: 'Does the computer need to know how old each loaf is?', a: ['<b>Why it matters:</b> it tests whether "total loaves on the shelf" is enough information, or whether age carries extra meaning. A shelf with 5 loaves that all expire today is very different from 5 that expire tomorrow.', '<b>What we do:</b> train one learner that sees ages and one that sees only the total, then compare, for both kinds of customer.'] },
+  { k: 'Q5', q: 'How much waste can we cut, and what does it cost in profit?', a: ['<b>Why it matters:</b> cutting waste is the real-world goal, but nobody wants a shop that wastes nothing and earns nothing.', '<b>What we do:</b> re-solve the perfect plan with the bin penalty turned up in steps, then measure real profit (always with the same money-only definition) against waste and unhappy customers.'] },
+  { k: 'Q6', q: 'What happens when the shop gets bigger?', a: ['<b>Why it matters:</b> longer shelf life means vastly more possible shelves. Our exact methods and tables will hit a wall, and we want to see exactly where.', '<b>What we do:</b> measure how run time and memory grow with shelf life, then hand over to the deep-brain learner and compare it with the simple rule where no perfect answer is available.'] },
+  { k: 'Q7', q: 'Do real customers behave like our assumption?', a: ['<b>Why it matters:</b> our shop assumes customers arrive randomly at about 5 a day. Real sales have quirks, and recorded sales undercount demand on days the shelf ran empty.', '<b>What we do:</b> fit a real grocery store\'s bread sales, say how well the assumption holds, and say plainly what the data cannot tell us.'] }
+];
+var TEAM = [
+  { n: 'Shouvik', i: 'S', role: 'The shop and the perfect plan', body: 'Builds the pretend shop, the exact calculations, the best simple rule, and the grading tools everyone else relies on.' },
+  { n: 'Rey', i: 'R', role: 'The practising learners', body: 'Builds the story learner and the two step learners, runs them with repeats, and draws the charts that compare them with the perfect plan.' },
+  { n: 'Marcos', i: 'M', role: 'Real data and the deep brain', body: 'Fits real bread-sales data to check our assumptions, then tries the neural-network learner on bigger shops.' }
+];
+var GLOSS = [
+  ['Shelf situation', 'state'], ['An order', 'action'], ['The day\'s score', 'reward'], ['The shop\'s rulebook', 'the model (MDP)'],
+  ['Perfect plan', 'optimal policy'], ['Rule of thumb', 'order-up-to / base-stock rule'], ['A learner', 'an agent'], ['Practising', 'training'],
+  ['Story learner', 'Monte Carlo'], ['Step learners', 'SARSA, Q-learning'], ['Deep brain', 'DQN'], ['The planner', 'value / policy iteration'],
+  ['Exploring at random', 'epsilon-greedy'], ['Same customers for everyone', 'common random numbers']
+];
+
+/* ============ helpers ============ */
+function $(id) { return document.getElementById(id); }
+function fmt(x, d) { var v = (d == null ? 1 : d); return (x < 0 ? '−' : '') + Math.abs(x).toFixed(v); }
+function signed(x, d) { var v = (d == null ? 1 : d); return (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(v).replace(/\.0$/, ''); }
+function nice(n) { return n.toLocaleString('en-US'); }
+function pl(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+function loaves(n, label) { var h = ''; for (var i = 0; i < n; i++) h += '<svg class="loaf" aria-hidden="true"><use href="#loaf"/></svg>'; return h || '<span class="muted small">none</span>'; }
+function bin(kind, title, n, ghost) {
+  return '<div class="bin ' + kind + (ghost ? ' ghost' : '') + '"><div class="lab"><span>' + title + '</span><b>' + n + '</b></div><div class="loaves">' + loaves(n) + '</div></div>';
+}
+function shelfHTML(x1, x2, q, ghost) {
+  return bin('gone', 'Last day', x1) + bin('soon', 'One more day', x2) + bin('fresh', ghost ? 'Today\'s order' : 'Delivered today', q, ghost);
+}
+function seg(ids, mode, cb) {
+  var f = $(ids[0]), l = $(ids[1]);
+  function set(m) { f.setAttribute('aria-pressed', m === 'FIFO'); l.setAttribute('aria-pressed', m === 'LIFO'); cb(m); }
+  f.onclick = function () { set('FIFO'); }; l.onclick = function () { set('LIFO'); };
+}
+var solved = {};
+function plan(mode) { return solved[mode] || (solved[mode] = S.solve(mode)); }
+function rule(mode) { var b = S.bestBaseStock(mode); b.policy = S.orderUpTo(b.S); return b; }
+function cellP(q) { return Math.round(q / S.Q * 100); }
+
+/* ============ heat map ============ */
+function Heat(el, onPick) {
+  var h = '<span class="hd"></span>', i, j;
+  for (j = 0; j <= S.Q; j++) h += '<span class="hd">' + j + '</span>';
+  for (i = 0; i <= S.Q; i++) {
+    h += '<span class="hd">' + i + '</span>';
+    for (j = 0; j <= S.Q; j++) h += '<button type="button" class="cell" data-s="' + S.stateIndex(i, j) + '" aria-pressed="false"></button>';
+  }
+  el.innerHTML = h; this.el = el; this.cells = el.querySelectorAll('.cell'); this.sel = S.stateIndex(2, 3);
+  var self = this;
+  Array.prototype.forEach.call(this.cells, function (c) { c.onclick = function () { onPick(+c.dataset.s); }; });
+}
+Heat.prototype.set = function (pol) {
+  for (var k = 0; k < this.cells.length; k++) {
+    var c = this.cells[k], s = +c.dataset.s, q = pol[s];
+    c.style.setProperty('--p', cellP(q)); c.classList.toggle('hi', cellP(q) >= 65); c.textContent = q;
+    c.setAttribute('aria-label', Math.floor(s / 11) + ' on last day, ' + (s % 11) + ' with a day left: order ' + q);
+  }
+};
+Heat.prototype.select = function (s) {
+  this.sel = s;
+  for (var k = 0; k < this.cells.length; k++) this.cells[k].setAttribute('aria-pressed', +this.cells[k].dataset.s === s);
+};
+
+/* ============ hero: a shop running itself ============ */
+(function () {
+  var mode = 'FIFO', r = rule(mode), rng = S.mulberry32(2024), s = S.stateIndex(2, 3), timer = null, paused = false, tickN = 0;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function step() {
+    var x1 = Math.floor(s / 11), x2 = s % 11, q = r.policy[s], d = S.demand(rng), o = S.outcome(s, q, d, mode);
+    $('h-shelf').innerHTML = shelfHTML(x1, x2, q);
+    $('h-ticker').innerHTML = 'Day ' + (++tickN) + ': ' + d + ' customers → <span class="ok">' + o.sales + ' sold</span>' +
+      (o.waste ? ', <span class="bad">' + o.waste + ' binned</span>' : '') + (o.lost ? ', <span class="bad">' + o.lost + ' turned away</span>' : '') + '.';
+    s = o.ns;
+  }
+  step();
+  function run() { clearInterval(timer); if (!paused && !reduce) timer = setInterval(step, 1900); }
+  $('h-pause').onclick = function () {
+    if (reduce) { step(); return; }
+    paused = !paused; this.textContent = paused ? 'Resume' : 'Pause'; run();
+  };
+  if (reduce) $('h-pause').textContent = 'Next day';
+  run();
+})();
+
+/* ============ be the baker ============ */
+(function () {
+  var DAYS = 14, G = {};
+  function start() {
+    G.s = S.stateIndex(2, 3); G.day = 0; G.rows = []; G.total = 0; G.phase = 'order'; G.q = 5;
+    G.demands = S.makeDemands(DAYS, (Math.random() * 1e9) | 0);
+    $('g-q').value = 5; $('g-hinttext').textContent = ''; draw();
+  }
+  function plan3(policy, start0) {
+    var s = start0, tot = 0, money = 0, waste = 0, lost = 0;
+    for (var i = 0; i < DAYS; i++) {
+      var o = S.outcome(s, policy[s], G.demands[i], G.mode); tot += o.reward; money += o.money; waste += o.waste; lost += o.lost; s = o.ns;
+    }
+    return { score: tot, money: money, waste: waste, lost: lost };
+  }
+  function draw() {
+    var x1 = Math.floor(G.s / 11), x2 = G.s % 11, done = G.phase === 'done';
+    $('g-day').textContent = done ? 'Fortnight over' : 'Day ' + (G.day + 1) + ' of ' + DAYS;
+    var t = $('g-total'); t.textContent = 'Score ' + signed(G.total, 1); t.className = 'tot ' + (G.total >= 0 ? 'pos' : 'neg');
+    var ordering = G.phase === 'order';
+    $('g-shelf').innerHTML = done ? '' : (ordering ? shelfHTML(x1, x2, G.q, true) : $('g-shelf').innerHTML);
+    $('g-order').hidden = !ordering;
+    $('g-qout').textContent = G.q;
+  }
+  function open() {
+    var x1 = Math.floor(G.s / 11), x2 = G.s % 11, d = G.demands[G.day], o = S.outcome(G.s, G.q, d, G.mode), i;
+    $('g-shelf').innerHTML = shelfHTML(x1, x2, G.q);
+    var c = ''; for (i = 0; i < d; i++) c += '<span class="cust ' + (i < o.sales ? 'yes' : 'no') + '" style="animation-delay:' + (i * 45) + 'ms">' + (i < o.sales ? '✓' : '✕') + '</span>';
+    var rows = [['Sold ' + o.sales + ' × 10', S.PRICE * o.sales], ['Bought ' + G.q + ' × 6', -S.COST * G.q], ['Kept overnight ' + o.carried + ' × 0.5', -S.HOLD * o.carried],
+      ['Binned ' + o.waste + ' × 5', -S.WASTE * o.waste], ['Turned away ' + o.lost + ' × 3', -S.MISS * o.lost]];
+    var tb = rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="' + (r[1] > 0 ? 'pos' : r[1] < 0 ? 'neg' : '') + '">' + (r[1] === 0 ? '0' : signed(r[1], 1)) + '</td></tr>'; }).join('');
+    var last = G.day === DAYS - 1;
+    var res = $('g-result'); res.hidden = false;
+    res.innerHTML = '<div><b>' + d + ' customers came.</b> <span class="muted">' + (o.lost ? o.lost + ' left with nothing. ' : 'Everyone got bread. ') + (o.waste ? o.waste + ' loaves went off.' : 'Nothing went off.') + '</span></div>' +
+      '<div class="custs" aria-label="' + o.sales + ' served, ' + o.lost + ' turned away">' + c + '</div>' +
+      '<table class="ledger"><tbody>' + tb + '<tr class="sum"><td>Day score</td><td class="' + (o.reward >= 0 ? 'pos' : 'neg') + '">' + signed(o.reward, 1) + '</td></tr></tbody></table>' +
+      '<div class="actions"><button class="btn tagged" type="button" id="g-next">' + (last ? 'See how you did' : 'Next morning') + '</button></div>';
+    G.rows.push(o); G.total += o.reward; G.s = o.ns; G.phase = 'result';
+    var t = $('g-total'); t.textContent = 'Score ' + signed(G.total, 1); t.className = 'tot ' + (G.total >= 0 ? 'pos' : 'neg');
+    $('g-order').hidden = true;
+    $('g-next').onclick = function () { res.hidden = true; G.day++; if (G.day >= DAYS) finish(); else { G.phase = 'order'; draw(); } };
+    $('g-next').focus({ preventScroll: true });
+  }
+  function finish() {
+    G.phase = 'done'; draw();
+    var me = { score: G.total, waste: 0, lost: 0 }; G.rows.forEach(function (o) { me.waste += o.waste; me.lost += o.lost; });
+    var r = rule(G.mode), a = plan3(r.policy, S.stateIndex(2, 3)), b = plan3(plan(G.mode).policy, S.stateIndex(2, 3));
+    var list = [['You', me, 'you'], ['Rule of thumb (top up to ' + r.S + ')', a, 'rule'], ['Perfect plan', b, 'perf']];
+    var lo = Math.min(me.score, a.score, b.score), hi = Math.max(me.score, a.score, b.score), base = lo - Math.max(20, (hi - lo) * 0.25);
+    var bars = list.map(function (x) {
+      var w = Math.max(3, (x[1].score - base) / (hi - base) * 100);
+      return '<div class="barrow ' + x[2] + '"><span>' + x[0] + '</span><div class="tr"><div class="fill" style="width:0" data-w="' + w + '"></div></div><span class="v">' + signed(x[1].score, 1) + '</span></div>';
+    }).join('');
+    var rank = 1 + (a.score > me.score) + (b.score > me.score);
+    var msg = rank === 1 ? 'You matched or beat both other bakers on these customers. Well played, though 14 days is a short test and luck plays a part.' :
+      me.score >= a.score ? 'You beat the rule of thumb. The perfect plan still edged you out, as it should.' :
+      'The simple rule did better this time. That is the usual outcome: a steady rule is hard to beat by instinct.';
+    var res = $('g-result'); res.hidden = false;
+    res.innerHTML = '<div class="final"><h3>Your fortnight against the other two</h3><p class="muted">Same 14 days of customers for all three. Score is the sum of daily scores.</p><div class="bars">' + bars + '</div>' +
+      '<p class="small muted">You binned ' + pl(me.waste, 'loaf', 'loaves') + ' and turned away ' + pl(me.lost, 'customer', 'customers') + '. The rule of thumb binned ' + a.waste + ' and turned away ' + a.lost + '. The perfect plan binned ' + b.waste + ' and turned away ' + b.lost + '.</p>' +
+      '<p>' + msg + '</p><div class="actions"><button class="btn tagged" type="button" id="g-again">Play again with new customers</button></div></div>';
+    requestAnimationFrame(function () { Array.prototype.forEach.call(res.querySelectorAll('.fill'), function (f) { f.style.width = f.dataset.w + '%'; }); });
+    $('g-again').onclick = function () { res.hidden = true; start(); };
+  }
+  G.mode = 'FIFO';
+  seg(['g-fifo', 'g-lifo'], G.mode, function (m) { G.mode = m; $('g-result').hidden = true; start(); });
+  $('g-q').oninput = function () { G.q = +this.value; draw(); };
+  $('g-minus').onclick = function () { G.q = Math.max(0, G.q - 1); $('g-q').value = G.q; draw(); };
+  $('g-plus').onclick = function () { G.q = Math.min(S.Q, G.q + 1); $('g-q').value = G.q; draw(); };
+  $('g-go').onclick = open;
+  $('g-hint').onclick = function () {
+    var q = plan(G.mode).policy[G.s]; $('g-hinttext').textContent = 'The perfect plan would order ' + q + '.'; G.q = q; $('g-q').value = q; draw();
+  };
+  start();
+})();
+
+/* ============ perfect plan map ============ */
+(function () {
+  var mode = 'FIFO', heat = new Heat($('p-heat'), pick), sel = S.stateIndex(3, 2);
+  function pick(s) { sel = s; heat.select(s); read(); }
+  function read() {
+    var x1 = Math.floor(sel / 11), x2 = sel % 11, q = plan(mode).policy[sel];
+    $('p-read').innerHTML = '<b>Shelf:</b> ' + pl(x1, 'loaf', 'loaves') + ' on the last day, ' + x2 + ' with one more day. <b>Perfect plan:</b> order ' + pl(q, 'fresh loaf', 'fresh loaves') + '.';
+  }
+  function compare() {
+    var p = S.evaluate(plan(mode).policy, mode, S.makeDemands(30000, 5), 0), r = rule(mode), rs = S.evaluate(r.policy, mode, S.makeDemands(30000, 5), 0);
+    var gap = (p - rs) / Math.abs(p) * 100;
+    $('p-compare').innerHTML = '<b>Is a simple rule good enough?</b> The best "top up to ' + r.S + ' loaves" rule scores ' + fmt(rs, 2) + ' a day here, against ' + fmt(p, 2) + ' for the perfect plan. ' +
+      (gap < 0.5 ? 'With these customers the simple rule is essentially as good as perfect.' : 'That is about ' + gap.toFixed(1) + '% lower. With these customers, looking at bread age pays off.') + ' <span class="muted">(Live demo numbers.)</span>';
+  }
+  function update() { heat.set(plan(mode).policy); heat.select(sel); read(); compare(); }
+  seg(['p-fifo', 'p-lifo'], mode, function (m) { mode = m; update(); });
+  update();
+})();
+
+/* ============ watch a computer learn ============ */
+(function () {
+  var mode = 'FIFO', L, pts, perfectHeat = new Heat($('l-perfect'), pick), learnHeat = new Heat($('l-heat'), pick), demands = {}, sel = S.stateIndex(3, 2), busy = false;
+  var CP = [], runId = 0, c0;
+  for (c0 = 300; c0 < 1.2e6; c0 = Math.round(c0 * 1.45)) CP.push(c0);
+  function dem() { return demands.d || (demands.d = S.makeDemands(4000, 99)); }
+  function pick(s) { sel = s; read(); }
+  function read() {
+    perfectHeat.select(sel); learnHeat.select(sel);
+    var x1 = Math.floor(sel / 11), x2 = sel % 11, g = L.greedy()[sel], p = plan(mode).policy[sel];
+    $('l-read').innerHTML = '<b>Shelf:</b> ' + x1 + ' on the last day, ' + x2 + ' with one more day. <b>Learner</b> would order ' + g + (L.steps ? '' : ' (it knows nothing yet)') + '. <b>Perfect plan</b> orders ' + p + '.';
+  }
+  function enable() { Array.prototype.forEach.call(document.querySelectorAll('[data-days]'), function (b) { b.disabled = false; }); }
+  function reset() {
+    runId++; busy = false; enable();
+    L = new S.Learner(mode, 7); pts = [{ x: 0, y: S.evaluate(L.greedy(), mode, dem(), 0) }]; refresh();
+  }
+  function refresh() {
+    var pol = L.greedy(), perf = plan(mode), r = rule(mode), pd = S.evaluate(perf.policy, mode, dem(), 0), rd = S.evaluate(r.policy, mode, dem(), 0), now = pts[pts.length - 1].y;
+    learnHeat.set(pol); perfectHeat.set(perf.policy); read();
+    $('s-days').textContent = nice(L.steps); $('s-now').textContent = fmt(now, 2); $('s-perf').textContent = fmt(pd, 2); $('s-rule').textContent = fmt(rd, 2);
+    var same = 0; for (var s = 0; s < 121; s++) if (pol[s] === perf.policy[s]) same++;
+    $('l-agree').textContent = L.steps ? 'Right now it matches the perfect plan\'s order on ' + same + ' of 121 shelves, and scores ' + (pd - now <= 0.005 ? 'as well as' : fmt((pd - now) / Math.abs(pd) * 100, 1) + '% below') + ' the perfect plan. A match count is only a rough guide.' : 'It has not practised yet, so it orders nothing and every customer leaves empty-handed.';
+    chart(pd, rd);
+  }
+  function chart(pd, rd) {
+    var W = 640, H = 270, m = { l: 48, r: 14, t: 12, b: 34 }, xs = [0, 1000, 10000, 100000, 1000000];
+    var xp = function (v) { return m.l + (Math.log10(v + 1000) - 3) / 3.0043 * (W - m.l - m.r); };
+    var ys = pts.map(function (p) { return p.y; }).concat([pd, rd]), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys);
+    lo = Math.floor((lo - 1) / 5) * 5; hi = Math.ceil((hi + 1) / 5) * 5;
+    var yp = function (v) { return H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b); }, g = '', t;
+    for (t = lo; t <= hi; t += 5) g += '<line class="gridl" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yp(t) + '" y2="' + yp(t) + '"/><text x="' + (m.l - 8) + '" y="' + (yp(t) + 4) + '" text-anchor="end">' + t + '</text>';
+    xs.forEach(function (v) { g += '<text x="' + xp(v) + '" y="' + (H - 12) + '" text-anchor="middle">' + (v === 0 ? '0' : v >= 1e6 ? '1M' : v >= 1000 ? v / 1000 + 'k' : v) + '</text>'; });
+    g += '<text x="' + (W / 2) + '" y="' + (H - 1) + '" text-anchor="middle" style="font-size:10px">days of practice (stretched so early days are visible)</text>';
+    g += '<line class="lineP" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yp(pd) + '" y2="' + yp(pd) + '"/><line class="lineR" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yp(rd) + '" y2="' + yp(rd) + '"/>';
+    g += '<polyline class="lineL" points="' + pts.map(function (p) { return xp(p.x).toFixed(1) + ',' + yp(p.y).toFixed(1); }).join(' ') + '"/>';
+    var e = pts[pts.length - 1]; g += '<circle cx="' + xp(e.x) + '" cy="' + yp(e.y) + '" r="5" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/>';
+    $('l-chart').innerHTML = g;
+  }
+  function practise(n) {
+    if (busy) return; busy = true;
+    var target = L.steps + n, me = runId, btns = document.querySelectorAll('[data-days]');
+    Array.prototype.forEach.call(btns, function (b) { b.disabled = true; });
+    (function frame() {
+      if (me !== runId) return;                       // the viewer switched customers or started over
+      var next = target; for (var i = 0; i < CP.length; i++) if (CP[i] > L.steps) { next = Math.min(target, CP[i]); break; }
+      if (next <= L.steps) next = target;
+      L.train(next - L.steps); pts.push({ x: L.steps, y: S.evaluate(L.greedy(), mode, dem(), 0) }); refresh();
+      if (L.steps < target) setTimeout(frame, 45); else { busy = false; enable(); }
+    })();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-days]'), function (b) { b.onclick = function () { practise(+b.dataset.days); }; });
+  $('l-reset').onclick = reset;
+  seg(['l-fifo', 'l-lifo'], mode, function (m) { mode = m; demands = {}; reset(); });
+  reset();
+})();
+
+/* ============ cards and lists ============ */
+$('learner-list').innerHTML = LEARNERS.map(function (l) {
+  return '<details class="card learner"><summary><div class="who"><h3>' + l.name + '</h3><span class="plus" aria-hidden="true">+</span></div>' +
+    '<p class="muted">' + l.short + '</p><div><span class="chip ' + l.chip + '">' + l.chipText + '</span> <span class="small muted">· ' + l.who + '</span></div></summary>' +
+    '<div class="body"><p><b>In plain words.</b> ' + l.plain + '</p><p><b>How it learns.</b> ' + l.how + '</p><p><b>Good at.</b> ' + l.good + '</p><p><b>Struggles with.</b> ' + l.bad + '</p>' +
+    '<p class="small muted">Textbook name: ' + l.real + '</p></div></details>';
+}).join('');
+$('q-list').innerHTML = QUESTIONS.map(function (q, i) {
+  return '<details class="qitem"' + (i === 0 ? ' open' : '') + '><summary><span class="k">' + q.k + '</span><span>' + q.q + '</span><span class="plus" aria-hidden="true">+</span></summary><div class="a">' +
+    q.a.map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div></details>';
+}).join('');
+$('next-card').innerHTML = '<span class="tag" style="background:var(--tag-ink); color:var(--tag)">Immediate next step</span><div><div class="big">' + STATUS_NEXT.title + '</div><p>' + STATUS_NEXT.body + '</p><p class="mono small" style="margin-top:12px">Owner: ' + STATUS_NEXT.owner + '</p></div>';
+var COLS = [['done', 'Done'], ['now', 'Doing now'], ['next', 'Up next'], ['later', 'Later']];
+$('board').innerHTML = COLS.map(function (c) {
+  var items = STATUS.filter(function (x) { return x.col === c[0]; });
+  return '<div class="col"><h3><span class="chip ' + c[0] + '">' + c[1] + '</span></h3><div class="items">' + items.map(function (x) {
+    return '<div class="item ' + c[0] + '"><span class="own">' + x.owner + '</span><b>' + x.title + '</b><p>' + x.body + '</p></div>'; }).join('') + '</div></div>';
+}).join('');
+$('team').innerHTML = TEAM.map(function (p) {
+  return '<div class="card person"><div class="avatar" aria-hidden="true">' + p.i + '</div><h3>' + p.n + '</h3><p class="mono small muted">' + p.role + '</p><p style="margin-top:10px" class="muted">' + p.body + '</p></div>';
+}).join('');
+$('gloss').innerHTML = GLOSS.map(function (g) { return '<div class="row"><span>' + g[0] + '</span><span>' + g[1] + '</span></div>'; }).join('');
+})();
+</script>
+</body>
+</html>
