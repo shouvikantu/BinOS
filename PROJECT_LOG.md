@@ -41,6 +41,15 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Status text is data at the top of `index.html`** (`STATUS_NEXT`, `STATUS`, `LEARNERS`, `QUESTIONS`, `TEAM`). Update those arrays as work moves, then republish. Marcos's items are marked "planned" because nothing from his lane is on `main` yet.
 - **Page shows no official results**, on purpose (rule 6). All numbers on it are labelled live demo.
 
+### 2026-12-05 — S4/S5: exact methods, simple rule, E1 (`dp/`, `baselines/`, `experiments/e1_dp.py`, `plots/e1_heatmaps.py`)
+- **Value iteration and policy iteration written from scratch** (NumPy + scipy sparse for the `P` matrices). Policy evaluation solves the linear system `(I - gamma P_pi) V = R_pi` with scipy's sparse solver instead of looping. Why: exact (no simulation noise) and fast; this is the standard way to evaluate a policy and still our own code for the algorithms.
+- **Value iteration stops when the largest change is below 1e-10.** About 2,560 passes at gamma 0.99 (0.05 s). Ties between equally good orders go to the smaller order. Policy iteration starts from "never order", switches only on a strict improvement (so ties cannot ping-pong), and needs 5 rounds.
+- **Stationary distribution (`mu`) is computed from a uniform start** (same as `env.reset()`), by moving the distribution forward in a "lazy" chain (stay put with probability 1/2). Why: it has the same long-run behaviour but cannot oscillate on periodic chains. Because some policies have several long-run groups of shelves, `mu` depends on the start; uniform is our fixed choice.
+- **`expected_flows` in `dp/evaluate.py` uses `env._outcome`** (a private method) instead of adding a public method to `env/`, to avoid changing shared code. Tests check that the flows rebuild `R` exactly and conserve units.
+- **Best order-up-to S is chosen by the exact discounted value averaged over a uniform start**, the same metric learners are judged on. The long-run average daily reward is reported alongside (the spec's pilot-table number). Both pick the same S (8 for FIFO, 6 for LIFO).
+- **E1 saves `results/E1_dp.npz` + `.json` and `results/E1_policy_heatmaps.png`.** The figure is plain matplotlib from the saved file, because Rey's shared plotting style (H3) is not on `main` yet. Swap it in once merged.
+- **Tests:** `dp/test_dp.py` (33) and `baselines/test_base_stock.py` (16), plus the 32 env tests. Includes the spec section 10 check: exact V vs 300 simulated 1000-day returns.
+
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
 - Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
@@ -55,5 +64,26 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - Note for Rey: if the Python Q-learning plateaus below the optimum with a gamma of 0.99, try an optimistic start before blaming the code.
 - Also fixed in the page: the `hidden` attribute was overridden by `display:grid` in CSS (panels showed when they should not), found while testing in the browser.
 
+### 2026-12-05 — Tests missed two bugs in `dp/evaluate.py` until we broke the code on purpose
+- Check: 9 deliberate breaks (wrong discount, wrong rows in `policy_matrix`, dropped demand tail in `expected_flows`, missing lost-sales penalty in `business_metrics`, un-normalised start, VI stopping early, PI switching on worse actions, PI stopping after one round).
+- Missed at first: (1) dropping the demand tail in `expected_flows` (tail is about 1e-15 at `d_max=30`, same reason as the earlier `model()` gap) and (2) forgetting the lost-sales penalty in `business_metrics` (my test only checked reward <= profit).
+- Fix: a `d_max=3` test for the tail, and a test that `business_metrics` reward equals `mu @ R_pi` from the model. Both now fail when broken.
+- Not fixed: "PI switches on worse actions" still passes. In this problem it behaves like the standard rule because the tie guard only matters when two orders tie exactly. Treated as an equivalent change, not a test gap.
+- Also: the first "never order" test failed on 1e-12 noise (the last sliver of probability on non-empty shelves). Loosened to 1e-9. Not a code bug.
+- Process slip: my first mutation script mangled its arguments and "passed" without applying any change. Rewrote it in Python and checked each target text exists.
+
 ## Results
-- Only numbers saved in `results/` (with settings) go here. _None yet._
+- Only numbers saved in `results/` (with settings) go here.
+- **E1 (exact, saved in `results/E1_dp.npz` and `.json`; gamma 0.99, m=3, Q=10, lam=5, p=10, c=6, h=0.5, w=5, b=3, d_max=30, no randomness).** Average daily training reward in the long run from a uniform start:
+
+  | Customers | Optimal | Best order-up-to | Best S | Gap | Constant order (always 5) |
+  |---|---|---|---|---|---|
+  | Oldest first (FIFO) | 17.35 | 17.35 | 8 | 0.0% | 13.89 |
+  | Freshest first (LIFO) | 14.39 | 13.71 | 6 | 4.7% | 10.03 |
+
+  This reproduces the spec's pilot table (17.35/17.35 at S=8; 14.39/13.71 at S=6, 4.7%).
+- **Business numbers from the same file** (accounting profit per day, waste rate = share of ordered loaves that expire, fill rate = share of customers served):
+  - FIFO, optimal and rule are identical: profit 17.83, waste 0.5%, fill 97.6%.
+  - LIFO, optimal: profit 16.43, waste 2.8%, fill 90.7%. LIFO, best rule: profit 16.18, waste 4.2%, fill 90.1%.
+- **Solver cost:** value iteration about 2,570 passes (0.05 s); policy iteration 5 rounds (0.007 s); the two agree on V.
+- **Caveat:** `E1_dp.json` records `git: ...+uncommitted changes` because it was run before committing. Re-run `python -m experiments.e1_dp` after the commit to stamp the real hash.

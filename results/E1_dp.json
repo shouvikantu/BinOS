@@ -1,0 +1,93 @@
+{
+  "experiment": "E1",
+  "what": "optimal policy vs best order-up-to rule, exact (value iteration, cross-checked by policy iteration)",
+  "params": {
+    "m": 3,
+    "Q": 10,
+    "lam": 5.0,
+    "p": 10,
+    "c": 6,
+    "h": 0.5,
+    "w": 5,
+    "b": 3,
+    "d_max": 30
+  },
+  "gamma": 0.99,
+  "vi_tol": 1e-10,
+  "seeds": "none (exact calculation, no randomness)",
+  "avg_reward_means": "average daily training reward (with w and b penalties) in the long run, starting from a uniform state",
+  "date": "2026-12-05",
+  "git": "26797e70adcf193b552e5245bdb04bffe4bc4c24+uncommitted changes",
+  "table": {
+    "FIFO": {
+      "optimal_avg_reward": 17.3470202739004,
+      "best_rule_avg_reward": 17.3470202739004,
+      "constant_order_avg_reward": 13.885636829809382,
+      "best_S": 8,
+      "gap_percent": 0.0,
+      "vi_iterations": 2576,
+      "vi_seconds": 0.04732758301543072,
+      "pi_iterations": 5,
+      "pi_seconds": 0.007851375004975125,
+      "vi_pi_max_value_difference": 9.830273484112695e-09,
+      "business": {
+        "optimal": {
+          "profit": 17.82628150009507,
+          "reward": 17.3470202739004,
+          "waste_rate": 0.004609075393195941,
+          "fill_rate": 0.9755781414849515,
+          "mean_order": 4.900477377118452
+        },
+        "rule": {
+          "profit": 17.82628150009507,
+          "reward": 17.3470202739004,
+          "waste_rate": 0.004609075393195941,
+          "fill_rate": 0.9755781414849515,
+          "mean_order": 4.900477377118452
+        },
+        "constant": {
+          "profit": 15.462580890552221,
+          "reward": 13.885636829809382,
+          "waste_rate": 0.039423601518626984,
+          "fill_rate": 0.9605763984815091,
+          "mean_order": 4.999999999999375
+        }
+      }
+    },
+    "LIFO": {
+      "optimal_avg_reward": 14.389001516607143,
+      "best_rule_avg_reward": 13.708652754483248,
+      "constant_order_avg_reward": 10.029328486468156,
+      "best_S": 6,
+      "gap_percent": 4.728255545311236,
+      "vi_iterations": 2558,
+      "vi_seconds": 0.0480782919912599,
+      "pi_iterations": 5,
+      "pi_seconds": 0.006579499982763082,
+      "vi_pi_max_value_difference": 9.802988643059507e-09,
+      "business": {
+        "optimal": {
+          "profit": 16.428639394963668,
+          "reward": 14.389001516607143,
+          "waste_rate": 0.027801172084955528,
+          "fill_rate": 0.9072646457132737,
+          "mean_order": 4.6660447413773305
+        },
+        "rule": {
+          "profit": 16.18455286929736,
+          "reward": 13.708652754483248,
+          "waste_rate": 0.04233012828909107,
+          "fill_rate": 0.9013404992655376,
+          "mean_order": 4.705904017087011
+        },
+        "constant": {
+          "profit": 14.126763153050835,
+          "reward": 10.029328486468156,
+          "waste_rate": 0.10243586666459387,
+          "fill_rate": 0.8975641333354727,
+          "mean_order": 4.999999999999909
+        }
+      }
+    }
+  }
+}
