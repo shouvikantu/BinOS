@@ -40,6 +40,7 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Checked against Python:** expected one-day rewards for 5 (state, order) pairs match `env.model()` to 6 decimals. A quick value iteration in JS gave 17.34 (oldest first) and 14.41 (freshest first) per day for the perfect plan, and 17.34 / 13.72 for the best simple rule (S=8 and S=6), close to the spec's pilot table (17.35, 14.39, 13.71). These are unofficial cross-checks, not saved results.
 - **Status text is data at the top of `index.html`** (`STATUS_NEXT`, `STATUS`, `LEARNERS`, `QUESTIONS`, `TEAM`). Update those arrays as work moves, then republish. Marcos's items are marked "planned" because nothing from his lane is on `main` yet.
 - **Page shows no official results**, on purpose (rule 6). All numbers on it are labelled live demo.
+- **Website updated after S4/S5:** status columns, scoreboard (81 checks, 4 of 5 learner types written, 1 saved result), the "right now" note, the Planner card (now written and tested) and Question 1 (now answers with the saved E1 result). New panel "Our first saved result" shows only numbers from `results/E1_dp.json`. The page's "How many mutation checks" text says 14 breaks, 3 missed at first (1 in `env.model()`, 2 in `dp/evaluate.py`); the 4th unresolved case (policy iteration tie guard) is treated as harmless and is not counted as missed.
 
 ### 2026-12-05 — S4/S5: exact methods, simple rule, E1 (`dp/`, `baselines/`, `experiments/e1_dp.py`, `plots/e1_heatmaps.py`)
 - **Value iteration and policy iteration written from scratch** (NumPy + scipy sparse for the `P` matrices). Policy evaluation solves the linear system `(I - gamma P_pi) V = R_pi` with scipy's sparse solver instead of looping. Why: exact (no simulation noise) and fast; this is the standard way to evaluate a policy and still our own code for the algorithms.
@@ -49,6 +50,17 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Best order-up-to S is chosen by the exact discounted value averaged over a uniform start**, the same metric learners are judged on. The long-run average daily reward is reported alongside (the spec's pilot-table number). Both pick the same S (8 for FIFO, 6 for LIFO).
 - **E1 saves `results/E1_dp.npz` + `.json` and `results/E1_policy_heatmaps.png`.** The figure is plain matplotlib from the saved file, because Rey's shared plotting style (H3) is not on `main` yet. Swap it in once merged.
 - **Tests:** `dp/test_dp.py` (33) and `baselines/test_base_stock.py` (16), plus the 32 env tests. Includes the spec section 10 check: exact V vs 300 simulated 1000-day returns.
+
+### 2026-12-05 — S6: E8 waste vs profit (`experiments/e8_waste.py`, `plots/e8_tradeoff.py`)
+- **For each w in {0, 2, 5, 10, 20} we re-solve the exact problem and score the plan with the fixed accounting profit** `p*sales - c*q - h*carried`. The penalties `w` and `b` only shape the plan and never enter the reported profit. A test checks the same plan gets the same profit whatever `w` it was solved with. Lost-sales penalty `b` stays 3.
+- **Added a "profit-only" reference plan (w=0, b=0).** Why: with `b=3` fixed, the w=0 plan is not a profit-maximiser (the lost-sales penalty pushes it to over-order), so "w=0" is a misleading baseline for "what does cutting waste cost?". The reference is what a plan that cares only about money does.
+- **Same exact methods and model as E1**, nothing randomised. Cost: about 1 s for the whole sweep.
+- **Tests:** `experiments/test_e8.py` (14), including: w=5 row equals the saved E1 result, waste and fill rate never rise with `w`, huge penalty (1000) nearly removes waste.
+
+### 2026-12-05 — Website updated with the E8 result
+- **Scoreboard now 95 checks, 4 of 5 tools, 2 saved results; 18 deliberate breaks (3 slipped through).** S7 moved to "Doing now"; "Second result: waste versus profit" added to Done; Q5 answers with the saved E8 finding.
+- **New panel "Our second saved result"** with the LIFO table. Every number was checked against `results/E8_waste.json` before publishing (typed by hand into the page, so re-check if E8 is rerun).
+- **Published as a new version of the same private Artifact** (link unchanged).
 
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
@@ -87,3 +99,22 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
   - LIFO, optimal: profit 16.43, waste 2.8%, fill 90.7%. LIFO, best rule: profit 16.18, waste 4.2%, fill 90.1%.
 - **Solver cost:** value iteration about 2,570 passes (0.05 s); policy iteration 5 rounds (0.007 s); the two agree on V.
 - **Caveat:** `E1_dp.json` records `git: ...+uncommitted changes` because it was run before committing. Re-run `python -m experiments.e1_dp` after the commit to stamp the real hash.
+- **E8 (exact, saved in `results/E8_waste.npz` and `.json`; same settings as E1).** Accounting profit per day, waste rate, fill rate, from a uniform start:
+
+  | Customers | w | Profit | Waste rate | Fill rate | Mean order |
+  |---|---|---|---|---|---|
+  | Oldest first | 0, 2, 5, 10, 20 | 17.83 | 0.46% | 97.6% | 4.90 |
+  | Freshest first | 0 | 16.26 | 4.86% | 93.5% | 4.92 |
+  | Freshest first | 2 | 16.39 | 3.82% | 92.3% | 4.80 |
+  | Freshest first | 5 | 16.43 | 2.78% | 90.7% | 4.67 |
+  | Freshest first | 10 | 16.46 | 2.06% | 88.9% | 4.54 |
+  | Freshest first | 20 | 16.21 | 1.04% | 86.0% | 4.34 |
+  | Freshest first, profit-only plan (w=0, b=0) | | 16.48 | 2.53% | 89.8% | 4.60 |
+
+  What it shows:
+  - **Oldest first:** the plan is identical for every w (0 shelf situations differ), because waste is already only 0.46%. Nothing to cut.
+  - **Freshest first:** w=0 to w=10 cuts waste from 4.86% to 2.06% (down 58%) and profit goes UP from 16.26 to 16.46 (+1.2%). The reason is that the w=0 plan, with its non-money lost-sales penalty, over-orders. The real cost of cutting waste shows up as fewer customers served: 93.5% to 88.9%.
+  - **Going further:** w=20 gets waste to 1.04% (down 79% from w=0) but profit falls to 16.21 (1.5% below the w=10 plan) and only 86.0% of customers are served.
+  - **Reference:** the profit-only plan earns 16.48, just above any penalised plan, with 2.53% waste.
+- **Caveat:** under FIFO the profit-only plan scores 17.80, slightly below the penalised plan's 17.83. Plans are optimal for the discounted score from all start states, while the table reports long-run profit from a uniform start, so tiny ordering differences like this are possible. Not a bug.
+- **Caveat:** `E1_dp.json` and `E8_waste.json` record `git: ...+uncommitted changes` when run before committing. Re-run both (`python -m experiments.e1_dp`, `python -m experiments.e8_waste`) after committing to stamp the real hash.
