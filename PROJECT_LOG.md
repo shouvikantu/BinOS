@@ -53,7 +53,8 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 
 ### 2026-12-05 — M2 demand fit (`experiments/m2_demand_fit.py`) — Marcos
 - **Window: 2017-01-01..2017-08-15 (227 days), perishable items only.** Why: recent data, no multi-year trend; the slice is cached in `data/raw/train_2017_perishable.pkl` (6.1M rows, 36 s to build).
-- **Pick rules (in code, not by hand):** BREAD/BAKERY; whole units; no returns; never on promotion in 2017; sold on every day the store was open; then mean closest to 5. Why: fits the bakery story, the integer MDP and Q=10. **Bias:** "closest to 5" pulls the pick toward the default lam, and "sold every open day" excludes items with zero-sale days.
+- **Pick rules (in code, not by hand):** BREAD/BAKERY; whole units; no returns; never on promotion in 2017; sold on every day the store was open; then mean closest to 5. Why: fits the bakery story, the integer MDP and Q=10. **Bias:** "closest to 5" pulls the pick toward the default lam.
+- **Small bias: the "sold on every open day" filter removes all zero-sales days.** It keeps only items that never had a zero day, so the fitted series (226 days) has no zeros by construction. The picked item is likely steadier and higher-selling than a typical perishable item.
 - **Missing row = 0 sales only on days the store was open** (store sold any perishable that day). Why: dates like Jan 1 are closures, not zero demand.
 - **Picked: store 51, item 153398** (91 pairs passed the filters).
 - **H5 not decided yet** (Marcos decides Tue 8). Options in Results below.
@@ -99,12 +100,13 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - Also fixed in the page: the `hidden` attribute was overridden by `display:grid` in CSS (panels showed when they should not), found while testing in the browser.
 
 ### 2026-12-05 — M2: real demand is over-dispersed; Poisson underfits the tail (Marcos)
-- Picked item: var/mean 1.75 (dispersion test p = 3e-11). Negative binomial (r = 7.8) beats Poisson by 39 AIC points.
+- **Known limitation: Poisson vs negative binomial.** Picked item: var/mean 1.75 (Poisson = 1; dispersion test p = 3e-11). Negative binomial (r = 7.8) wins on AIC: 1140.9 vs 1180.1 for Poisson.
 - Not a weekday effect: var/mean within weekdays is still 1.69.
+- **Known limitation: weekday effect, and the state has no weekday.** Weekday means run from 4.6 (Thu) to 7.3 (Wed). Our state is stock by age only, so if demand depends on the weekday, the state is not fully Markov: the same shelf calls for different orders on different days. Weekday demand stays optional (spec scope control); not modelled.
 - Not a fluke of the pick: across all 91 candidates, median var/mean 2.95 (10–90%: 1.78–6.76); 99% are above 1.2. The picked item is one of the *least* over-dispersed.
 - Consequence: Poisson(5.83) says P(D > 10) = 3.6%; the data show 9.3% of days above 10. Our env's lost-sales risk is too optimistic for real items.
-- Censored demand: sales ≤ demand, so lam = 5.83 is a lower bound. Shelf stock is not in the data, so stock-out days cannot be identified. By construction this item has no zero-sale days.
-- Not fixed: switching the env to a negative binomial would change shared code (`env/`), which needs the team's OK (rule 4).
+- Censored demand: sales ≤ demand, so lam = 5.83 is a lower bound. Shelf stock is not in the data, so stock-out days cannot be identified. By construction this item has no zero-sale days (see the filter bias under Decisions).
+- Not fixed: adding negative-binomial demand would change shared code (`env/`, `step()` and `model()`). Only do it if the group agrees (rule 4).
 
 ### 2026-12-05 — Tests missed two bugs in `dp/evaluate.py` until we broke the code on purpose
 - Check: 9 deliberate breaks (wrong discount, wrong rows in `policy_matrix`, dropped demand tail in `expected_flows`, missing lost-sales penalty in `business_metrics`, un-normalised start, VI stopping early, PI switching on worse actions, PI stopping after one round).
