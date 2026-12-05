@@ -68,6 +68,7 @@ def accounting_profit(info, q, p=10, c=6, h=0.5) -> float   # p*sales - c*q - h*
 ```
 env/  dp/  agents/  baselines/  experiments/  plots/  data/  results/  docs/
 ```
+- Raw Kaggle files go in `data/raw/` (git-ignored, too big for git); commit only small derived files.
 - `data/` and `results/` are added to the spec's layout. *(call)* `results/` is not git-ignored: frozen results are pushed (H6).
 - Branches: `shouvik`, `rey`, `marcos`. Merge to `main` only with tests passing. Shouvik owns `env/` and `dp/`; others read them.
 - Run from the repo root so imports work: `.venv/bin/python -m pytest env/test_env.py`.

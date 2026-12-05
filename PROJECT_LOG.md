@@ -24,8 +24,21 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - Parameter defaults are unchanged.
 - Status: written by Shouvik with Claude; Rey and Marcos confirmed (reported by Shouvik, 2026-12-05). H1 done.
 
+### 2026-12-05 — S1/S2 simulator (`env/perishable.py`, `env/test_env.py`)
+- **`model()` (S3) built now, not Monday.** Why: the spec's S2 tests (transition frequencies, expected reward) compare `step()` against `model()`, so H2 can't pass without it.
+- **One shared function `_outcome(state, q, d)`** does all non-random work (sell, waste, age, reward). `step()` draws `d` and calls it; `model()` loops over every `d`. Why: one copy of the logic, so simulator and model cannot drift apart. Cost: the frequency tests can't catch a logic bug in `_outcome` itself, so those are covered by hand-computed cases (FIFO, LIFO, zero demand, demand above stock, empty shelf) and a conservation check over all states.
+- **`rho` not None raises `NotImplementedError`.** Why: E9 is optional; failing loudly beats silently ignoring it.
+- **Bad actions raise `ValueError`.**
+- **Speed:** about 1.1 µs per `step()` call (100k steps in 0.11 s), so the 1M-step runs in Act 1 are cheap.
+- **Tests:** 32 pass (`.venv/bin/python -m pytest env/test_env.py`, ~2 s), covering every test in spec §7.
+- **`.gitignore` updated:** also ignores `data/raw/`, `*.zip`, `*.7z`, `.ipynb_checkpoints/`. Why: the Favorita data is many GB and must not go into git; derived small files can still be committed.
+- **H2 ticked in TODO** on the basis that Shouvik merges `shouvik` into `main` right after (tests: 32/32). If the merge does not happen, untick it.
+
 ## Problems and fixes
-- _None yet._
+### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
+- Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
+- Result: 4 of 5 were caught. Dropping the tail mass was NOT caught: at lam=5, d_max=30 the tail is about 1e-15, below test tolerance.
+- Fix: added `test_model_puts_demand_tail_mass_on_d_max` (d_max=3, where the tail is large). It fails when the tail is dropped, and passes with the code as written.
 
 ## Results
 - Only numbers saved in `results/` (with settings) go here. _None yet._

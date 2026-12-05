@@ -1,6 +1,15 @@
+# local-only files
 /CLAUDE.md
 .venv/
+.DS_Store
+
+# Python caches
 __pycache__/
 *.pyc
 .pytest_cache/
-.DS_Store
+.ipynb_checkpoints/
+
+# big raw data (Kaggle Favorita is many GB): put downloads in data/raw/
+data/raw/
+*.zip
+*.7z
