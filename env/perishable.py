@@ -26,20 +26,38 @@ class PerishableInventory:
         self.p, self.c, self.h, self.w, self.b = p, c, h, w, b
         self.issuing, self.rho, self.d_max = issuing, rho, d_max
         self.rng = np.random.default_rng(seed)
-        self._states = list(itertools.product(range(Q + 1), repeat=m - 1))
-        self._index = {s: i for i, s in enumerate(self._states)}
+        # Number of states. We do not store the state list: at m=8 it has 1.9e7 tuples (GBs of memory).
+        # A state's index is its value as a base-(Q+1) number, which gives the same order as states().
+        self._S = (Q + 1) ** (m - 1)
 
     # ----- state space -----
 
     def states(self):
-        return list(self._states)
+        """All states, built on demand (small m only). Last coordinate changes fastest."""
+        return list(itertools.product(range(self.Q + 1), repeat=self.m - 1))
 
     def state_index(self, state):
-        return self._index[tuple(state)]
+        """Position of `state` in states(): read (x_1, ..., x_{m-1}) as digits in base Q+1."""
+        state = tuple(state)
+        if len(state) != self.m - 1 or any(not 0 <= x <= self.Q for x in state):
+            raise KeyError(state)
+        i = 0
+        for x in state:
+            i = i * (self.Q + 1) + int(x)
+        return i
+
+    def _decode(self, i):
+        """Inverse of state_index: index -> state tuple."""
+        digits = []
+        for _ in range(self.m - 1):
+            i, x = divmod(i, self.Q + 1)
+            digits.append(x)
+        return tuple(reversed(digits))
 
     def reset(self):
-        """Random start state, uniform over all states (also what exploring starts need)."""
-        return self._states[self.rng.integers(len(self._states))]
+        """Random start state, uniform over all states (also what exploring starts need).
+        Draws one integer in [0, S), exactly as the old list-based version did, so seeds give the same states."""
+        return self._decode(int(self.rng.integers(self._S)))
 
     # ----- one day, with the demand given (deterministic) -----
 
@@ -73,18 +91,19 @@ class PerishableInventory:
 
     def model(self):
         """P: list over actions of sparse (S,S) matrices; R: dense (S,A) expected reward."""
-        S, A = len(self._states), self.Q + 1
+        states = self.states()          # built once here; index i = position in this list
+        S, A = len(states), self.Q + 1
         pmf = poisson.pmf(np.arange(self.d_max + 1), self.lam)
         pmf[-1] += poisson.sf(self.d_max, self.lam)   # tail mass on d_max (same as clipping)
         R = np.zeros((S, A))
         P = []
         for q in range(A):
             rows, cols, vals = [], [], []
-            for i, s in enumerate(self._states):
+            for i, s in enumerate(states):
                 for d, pd in enumerate(pmf):
                     ns, r, _ = self._outcome(s, q, d)
                     rows.append(i)
-                    cols.append(self._index[ns])
+                    cols.append(self.state_index(ns))
                     vals.append(pd)
                     R[i, q] += pd * r
             # duplicate (row, col) entries are summed when converting to CSR
