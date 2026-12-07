@@ -62,6 +62,25 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **New panel "Our second saved result"** with the LIFO table. Every number was checked against `results/E8_waste.json` before publishing (typed by hand into the page, so re-check if E8 is rerun).
 - **Published as a new version of the same private Artifact** (link unchanged).
 
+### 2026-12-05 — S7: E5 exact-methods scaling (`experiments/e5_scaling.py`, `plots/e5_scaling.py`)
+- **Measure for m = 2..6: model build time, value-iteration time, size of the sparse model, size the dense table would be, peak process memory.** FIFO only: the sizes and number of sweeps do not depend on who is served first.
+- **Each m runs in a fresh Python process.** Why: peak memory (`ru_maxrss`) never goes down, so one process would show the biggest m's peak for everything after it. We also record the memory before building, so the Python/library baseline (~100 MB) is visible.
+- **Dense size is computed, not allocated** (`A*S*S*8` bytes). It is the "why we need sparse matrices" number.
+- **Did not touch `env/` or `dp/`.** The model builder is plain Python loops; speeding it up would change shared code, so we ask first (see results).
+- **Tests:** `experiments/test_e5.py` (8): state counts, nnz and bytes equal the real matrices, dense formula, solver sweeps set by gamma, m=3 plan equals the saved E1 FIFO plan, fresh-process path. One deliberate break (drop `indptr` from the byte count) was caught. Suite: 103 pass.
+
+### 2026-12-05 — Website updated with the E5 result
+- **New panel "Our third saved result"** (time and memory table for m=2..6), scoreboard now 103 checks / 3 results, Q6 answered for the exact part, S7 moved to Done, Shouvik's "Doing now" is the talk prep (S8/S9). Numbers were typed by hand from `results/E5_dp_scaling.json`: time column = build + value iteration (e.g. m=6: 75.2 + 80.1 = 155 s). Re-check if E5 is rerun.
+- **The m=7 line on the page is labelled a guess** (11x extrapolation, not measured).
+- Published as a new version of the same private Artifact.
+
+### 2026-12-07 — Website updated with Rey's and Marcos's results
+- **Added two panels:** first learning results (E2 and E6a) and the real-data check (Marcos's demand fit). Board, learner cards, Q2/Q6/Q7, scoreboard (5 of 5 built, 5 experiments) and "next step" updated.
+- **The page says these are not merged into `main` and not re-run by a second person** (`origin/rey` at 6cbf9de, `origin/marcos` at cc51cc8).
+- **E2 percentages were computed by us** from `E2_tabular_main`, `QL_stability`, `SARSA_stability`, `MC_stability` `.npz` on `origin/rey`: final `gaps` (mean over 5 seeds) divided by mean `V_star`, the same definition as E6a's `gap_pct`. Rey's files do not store the percentages.
+- **Correction to the 2026-12-06 spoken status:** a decaying step size does not help every learner. It helps Monte Carlo and SARSA but makes Q-learning worse (2.6%/3.6% fixed 0.1 vs 8.1%/6.9% decaying, oldest/freshest first).
+- All numbers typed by hand into the page; re-check after any rerun.
+
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
 - Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
@@ -117,4 +136,20 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
   - **Going further:** w=20 gets waste to 1.04% (down 79% from w=0) but profit falls to 16.21 (1.5% below the w=10 plan) and only 86.0% of customers are served.
   - **Reference:** the profit-only plan earns 16.48, just above any penalised plan, with 2.53% waste.
 - **Caveat:** under FIFO the profit-only plan scores 17.80, slightly below the penalised plan's 17.83. Plans are optimal for the discounted score from all start states, while the table reports long-run profit from a uniform start, so tiny ordering differences like this are possible. Not a bug.
+- **E5 exact part (`results/E5_dp_scaling.json`, `results/E5_scaling.png`; FIFO, default params, gamma 0.99, tol 1e-10, one run per m, no randomness).**
+
+  | m | shelf situations | model entries | build (s) | value iteration (s) | sparse model (MB) | full table would be | peak memory (MB) |
+  |---|---|---|---|---|---|---|---|
+  | 2 | 11 | 726 | 0.01 | 0.02 | 0.0 | 0.01 MB | 100 |
+  | 3 | 121 | 14,641 | 0.05 | 0.05 | 0.2 | 1.3 MB | 101 |
+  | 4 | 1,331 | 232,254 | 0.55 | 0.45 | 3.0 | 156 MB | 111 |
+  | 5 | 14,641 | 3,219,986 | 6.5 | 6.2 | 40.6 | 18.9 GB | 245 |
+  | 6 | 161,051 | 40,545,626 | 75.2 | 80.1 | 507.8 | 2.3 TB | 1,976 |
+
+  What it shows:
+  - **Everything grows about 11x per extra day of shelf life** (shelf situations = 11^(m-1)). Value iteration always needs ~2,578 sweeps (set by gamma and the tolerance, not by m), so time grows with the number of entries.
+  - **Sparse matrices are what keep m=6 possible:** the full table would be 2.3 TB, the sparse one is 0.5 GB.
+  - **At m=6 the process peaks at ~2 GB, about 4x the sparse model.** The extra is the Python lists used while building the model. Building takes as long as solving.
+  - **m=6 still runs on this laptop (about 2.5 minutes in total).** Extrapolating by 11x (NOT measured): m=7 would be ~1.8 million situations, ~15 min per solve and several GB for the model, with a peak likely above 20 GB, so it would likely stop here for lack of memory.
+  - **Caveats:** one run per m on a laptop that was also doing other things, so small times (m<=3) are rough. Peak memory includes ~100 MB of Python and libraries. Q-learning part (Rey) is not included.
 - **Caveat:** `E1_dp.json` and `E8_waste.json` record `git: ...+uncommitted changes` when run before committing. Re-run both (`python -m experiments.e1_dp`, `python -m experiments.e8_waste`) after committing to stamp the real hash.
