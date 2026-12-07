@@ -124,6 +124,12 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Correction to the 2026-12-06 spoken status:** a decaying step size does not help every learner. It helps Monte Carlo and SARSA but makes Q-learning worse (2.6%/3.6% fixed 0.1 vs 8.1%/6.9% decaying, oldest/freshest first).
 - All numbers typed by hand into the page; re-check after any rerun.
 
+### 2026-12-07 — M6: fix for DQN oscillation = reward offset + learning-rate decay (`experiments/m6_dqn_fixes.py`, `plots/m6_fixes.py`) — Marcos
+- **Wrapper gets `reward_offset` (default 0, so nothing changes for others):** reward fed to DQN = (r - c) / 50. Shifting every reward by c shifts every Q(s, a) by c/(1-gamma), the same for all orders, so the optimal policy is unchanged. c = the best order-up-to rule's average daily reward (17.35 FIFO, 13.71 LIFO at m=3). +1 wrapper test.
+- **`experiments/e6a_dqn_m3.run_one` takes optional DQN settings and offset;** defaults unchanged (E6a quick run gives the same numbers as before).
+- **Tested at m=3, same 5 seeds × FIFO/LIFO × 300k steps as E6a, graded exactly:** offset alone, lr decay alone (linear 5e-4 -> 0), both. Baseline = the saved E6a runs.
+- **Chosen for M5: both.** Best final gap and the steadiest curve (see Results).
+
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
 - Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
@@ -172,6 +178,15 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 ### 2026-12-05 — `PerishableInventory` could not be built at m=8 (found in M3 review) — Marcos
 - `__init__` stored every state tuple and a dict of their indices. Measured before the fix: m=6 0.16 s / 26 MB, m=7 1.8 s / 356 MB (tracemalloc peak). m=8 not run: about 11x more again (roughly 20-35 s and 4-5 GB). That blocks E6b.
 - Fix: see Decisions (index computed, not stored). After: building the env at m=7 or m=8 takes under 1 ms and about 2 kB.
+
+### 2026-12-07 — M6 diagnosis: why DQN oscillated at m=3 (E6a) — Marcos
+- **How found:** compared DQN's Q-values with the exact Q* (E1) every 20k steps (one run per issuing rule, seed 0, 200k steps).
+- **Cause 1, tiny action gaps:** in Q*, best minus second-best order has median 0.48 (FIFO) and 4.24 (LIFO), on values of ~1700 (0.03% and 0.3%). For ~100% of the optimal policy's visits the gap is under 1.
+- **Cause 2, value level still drifting:** DQN's overall Q error fell from ~1455 to ~40 over 200k steps (values learned up from 0 toward ~1700 through gamma=0.99 bootstrapping). Each target update moves all Q-values.
+- **Together:** the within-state error that decides the ranking stayed at ~3-8, larger than the true gap in 100% of FIFO states and 80-100% of LIFO states. The greedy order was set by noise; it matched Q*'s best order in only 7-76% of states (FIFO).
+- **Fixes, one per cause:** reward offset (values start near 0; removes cause 2) and learning-rate decay (shrinks the noise; helps with cause 1).
+- **Result:** offset + lr decay cuts the final gap from 3.76% to 0.35% (FIFO) and 4.27% to 0.22% (LIFO); churn falls from 76% to 38% and 33% to 16%. Each fix alone helps less (Results).
+- **Not fully fixed:** churn is still 16-38%: near-tied orders keep flipping, but they now cost little. LR decay alone looks good only at the very end (the rate reaches 0 and freezes the net); its last-100k average stays ~1.9%.
 
 ## Results
 - Only numbers saved in `results/` (with settings) go here.
@@ -232,3 +247,18 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
   | LIFO | 4.27% (2.14-5.65) | 1.15% | 4.50% | 13.77 | 14.39 |
   - LIFO: after the first 60k steps, 56% of checkpoints beat the best order-up-to rule; the final policies are on average level with it (4.27% vs 4.50%).
   - FIFO: no checkpoint after 60k steps matches the rule (which is optimal here).
+- **M6 DQN fixes at m=3** (`results/M6_dqn_fixes.{npz,json}`, figure `results/M6_dqn_fixes.png`): 5 seeds, 300k steps, lam=5; gap = % of mean V*. Churn = share of states whose greedy order changes between checkpoints 10k steps apart (after 60k).
+
+  | Customers | Setting | Final gap | Mean gap, last 100k steps | Churn |
+  |---|---|---|---|---|
+  | FIFO | baseline (E6a) | 3.76% | 5.04% | 76% |
+  | FIFO | reward offset | 1.00% | 1.40% | 51% |
+  | FIFO | lr decay | 0.37% | 1.90% | 60% |
+  | FIFO | offset + lr decay | **0.35%** | **0.66%** | **38%** |
+  | LIFO | baseline (E6a) | 4.27% | 4.62% | 33% |
+  | LIFO | reward offset | 1.79% | 1.88% | 24% |
+  | LIFO | lr decay | 0.23% | 1.90% | 23% |
+  | LIFO | offset + lr decay | **0.22%** | **0.86%** | **16%** |
+
+  - LIFO: with both fixes all 5 seeds end far better than the best order-up-to rule (0.22% vs 4.50% gap).
+  - FIFO: the rule is optimal; DQN ends 0.35% below it.

@@ -118,3 +118,15 @@ def test_wraps_an_existing_inventory():
     env = PerishableGymEnv(inventory=inv)
     assert env.inv is inv
     assert env.observation_space.shape == (3,)
+
+
+def test_reward_offset_shifts_then_scales_and_keeps_raw_in_info():
+    env = PerishableGymEnv(seed=5, reward_scale=50.0, reward_offset=17.0)
+    twin = PerishableInventory(seed=5)
+    env.reset(options={"state": (1, 2)})
+    state = (1, 2)
+    for q in [0, 3, 7, 10, 5]:
+        _, r, *_, info = env.step(q)
+        state, raw, _ = twin.step(state, q)
+        assert r == pytest.approx((raw - 17.0) / 50.0)
+        assert info["reward"] == pytest.approx(raw)

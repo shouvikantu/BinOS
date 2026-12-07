@@ -1,0 +1,160 @@
+{
+  "experiment": "M6",
+  "what": "DQN at m=3: baseline (E6a) vs reward offset vs lr decay vs both, graded exactly",
+  "params": {
+    "m": 3,
+    "Q": 10,
+    "lam": 5.0,
+    "p": 10,
+    "c": 6,
+    "h": 0.5,
+    "w": 5,
+    "b": 3,
+    "d_max": 30
+  },
+  "gamma": 0.99,
+  "total_steps": 300000,
+  "base_dqn_kwargs": {
+    "gamma": 0.99,
+    "learning_rate": 0.0005,
+    "buffer_size": 100000,
+    "learning_starts": 5000,
+    "batch_size": 64,
+    "train_freq": 4,
+    "gradient_steps": 1,
+    "target_update_interval": 1000,
+    "exploration_fraction": 0.2,
+    "exploration_final_eps": 0.05,
+    "policy_kwargs": {
+      "net_arch": [
+        64,
+        64
+      ]
+    }
+  },
+  "variants": {
+    "offset": {
+      "offset": true,
+      "lr": "constant 5e-4"
+    },
+    "lr_decay": {
+      "offset": false,
+      "lr": "linear 5e-4 -> 0"
+    },
+    "both": {
+      "offset": true,
+      "lr": "linear 5e-4 -> 0"
+    }
+  },
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "offset_rule": "c = long-run average daily reward of the best order-up-to rule (E1)",
+  "churn_definition": "share of states whose greedy order changes between checkpoints 10k steps apart, after 60k",
+  "action_gaps": {
+    "FIFO": {
+      "median_action_gap": 0.48,
+      "mean_abs_Q": 1735.3,
+      "mu_weighted_share_gap_below_1": 1.0
+    },
+    "LIFO": {
+      "median_action_gap": 4.24,
+      "mean_abs_Q": 1419.8,
+      "mu_weighted_share_gap_below_1": 0.968
+    }
+  },
+  "summary": {
+    "FIFO": {
+      "offset_used": 17.347,
+      "baseline": {
+        "final_gap_pct": 3.758,
+        "churn": 0.763
+      },
+      "offset": {
+        "final_gap_pct": 0.996,
+        "final_gap_pct_per_seed": [
+          1.008,
+          0.638,
+          0.805,
+          1.614,
+          0.915
+        ],
+        "last100k_mean_gap_pct": 1.397,
+        "churn": 0.512
+      },
+      "lr_decay": {
+        "final_gap_pct": 0.367,
+        "final_gap_pct_per_seed": [
+          0.552,
+          0.501,
+          0.326,
+          0.229,
+          0.229
+        ],
+        "last100k_mean_gap_pct": 1.895,
+        "churn": 0.604
+      },
+      "both": {
+        "final_gap_pct": 0.347,
+        "final_gap_pct_per_seed": [
+          0.368,
+          0.322,
+          0.346,
+          0.43,
+          0.27
+        ],
+        "last100k_mean_gap_pct": 0.655,
+        "churn": 0.379
+      }
+    },
+    "LIFO": {
+      "offset_used": 13.7087,
+      "baseline": {
+        "final_gap_pct": 4.272,
+        "churn": 0.332
+      },
+      "offset": {
+        "final_gap_pct": 1.79,
+        "final_gap_pct_per_seed": [
+          1.851,
+          0.248,
+          1.011,
+          5.202,
+          0.638
+        ],
+        "last100k_mean_gap_pct": 1.881,
+        "churn": 0.24
+      },
+      "lr_decay": {
+        "final_gap_pct": 0.228,
+        "final_gap_pct_per_seed": [
+          0.135,
+          0.121,
+          0.326,
+          0.358,
+          0.2
+        ],
+        "last100k_mean_gap_pct": 1.901,
+        "churn": 0.226
+      },
+      "both": {
+        "final_gap_pct": 0.218,
+        "final_gap_pct_per_seed": [
+          0.138,
+          0.15,
+          0.233,
+          0.303,
+          0.265
+        ],
+        "last100k_mean_gap_pct": 0.863,
+        "churn": 0.163
+      }
+    }
+  },
+  "date": "2026-12-07",
+  "git": "02d1348+uncommitted changes"
+}
