@@ -1,0 +1,35 @@
+{
+    "experiment": "E7 state representation",
+    "lambda": 5,
+    "gamma": 0.99,
+    "alpha": 0.1,
+    "epsilon_start": 1.0,
+    "epsilon_min": 0.05,
+    "epsilon_decay_steps": 500000,
+    "episode_length": 500,
+    "training_steps": 1000000,
+    "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+    ],
+    "issuing": [
+        "FIFO",
+        "LIFO"
+    ],
+    "observations": [
+        "age-aware",
+        "total-stock"
+    ],
+    "reference": "results/E2_tabular_main",
+    "metrics": [
+        "reward",
+        "profit",
+        "waste_rate",
+        "fill_rate"
+    ],
+    "date": "2026-12-07",
+    "git_commit": "eafeb03226725ba48c3682f11468e75eb1f6c259"
+}
