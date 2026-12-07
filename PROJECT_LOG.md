@@ -58,7 +58,7 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Small bias: the "sold on every open day" filter removes all zero-sales days.** It keeps only items that never had a zero day, so the fitted series (226 days) has no zeros by construction. The picked item is likely steadier and higher-selling than a typical perishable item.
 - **Missing row = 0 sales only on days the store was open** (store sold any perishable that day). Why: dates like Jan 1 are closures, not zero demand.
 - **Picked: store 51, item 153398** (91 pairs passed the filters).
-- **H5 not decided yet** (Marcos decides Tue 8). Options in Results below.
+- **H5 decided 2026-12-07: keep lam = 5** (see the H5 entry below).
 
 ### 2026-12-05 — S4/S5: exact methods, simple rule, E1 (`dp/`, `baselines/`, `experiments/e1_dp.py`, `plots/e1_heatmaps.py`)
 - **Value iteration and policy iteration written from scratch** (NumPy + scipy sparse for the `P` matrices). Policy evaluation solves the linear system `(I - gamma P_pi) V = R_pi` with scipy's sparse solver instead of looping. Why: exact (no simulation noise) and fast; this is the standard way to evaluate a policy and still our own code for the algorithms.
@@ -91,7 +91,7 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Published as a new version of the same private Artifact** (link unchanged).
 
 ### 2026-12-05 — M4 / E6a: DQN at m=3 vs V* (`experiments/e6a_dqn_m3.py`, `plots/e6a_convergence.py`) — Marcos
-- **Run at lam=5 (current default).** H5 is still open; a rerun takes about 9 min if lam changes.
+- **Run at lam=5.** Confirmed by H5 (2026-12-07), so no rerun needed.
 - **Graded exactly, not by simulation:** every 10k steps, the greedy action in all 121 states -> `policy_value` (exact V^pi) and long-run average daily reward. Metric: gap = (mean V* - mean V^pi) / mean V*, uniform start (same as `best_base_stock`).
 - **DQN settings (our choice; spec fixes none):** 300k steps, lr 5e-4, buffer 100k, learning_starts 5k, batch 64, train_freq 4, target update every 1k steps, epsilon 1 -> 0.05 over the first 60k steps, net [64, 64], gamma 0.99, reward / 50, 500-day truncated episodes. Seeds 0..4, FIFO and LIFO.
 - **Sanity check in the script:** E1's saved V* equals the exact value of E1's optimal policy under today's model.
@@ -135,6 +135,12 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Nothing is chosen on the eval seeds:** best S by grid search 0..40 on tuning seeds 2000..2019 (average daily reward); DQN checkpoint kept by simulated reward on seeds 2000..2004 every 25k steps. Both "final" and "best checkpoint" are reported.
 - **Order-up-to rule computed from the shelf** (`clip(S - sum(x), 0, Q)`), since `baselines.order_up_to_policy` needs the full state list.
 - **DQN settings = E6a's + M6's fix:** reward offset (c = best rule's tuning reward: 17.60 FIFO, 16.61 LIFO) and lr 5e-4 -> 0; 500k steps (spec 200k-500k); 5 seeds; lam=5.
+
+### 2026-12-07 — H5: keep lam = 5 (Poisson) — team decision, reported by Marcos
+- **Decision:** the environment keeps Poisson demand with lam = 5. The Favorita fit (lam = 5.83, var/mean 1.75) is reported as a reality check, not used in the model.
+- **Why:** the pilot table, E1, E5, E6a, E6b, E8 and everyone's code use lam = 5; the spec says nothing else depends on it; switching to 5.83 or a negative binomial would mean reruns and a change to shared `env/` code.
+- **What the fit is used for:** the talk and report (real demand about 17% higher and 1.75x as variable), the prepared Q&A ("Why Poisson?", "Doesn't sales data understate demand?"), and optional E10 (lam 3..8).
+- **Consequence:** no reruns. All results so far stand.
 
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`

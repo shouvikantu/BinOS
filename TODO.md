@@ -8,7 +8,7 @@ Tick a box when it is done AND pushed to `main` with tests passing.
 - [x] **H2** `step()` + all tests pass, pushed (Shouvik → Rey, Marcos). 32/32 tests pass; ticked when `shouvik` is merged to `main`
 - [ ] **H3** Shared plotting style `make_figures.py` (Rey → all)
 - [x] **H4** `evaluate.py` (V*, Q*, mu*, policy eval, accounting profit, best order-up-to) (Shouvik → Rey, Marcos). 81/81 tests pass; ticked when `shouvik` is merged to `main`
-- [ ] **H5** Lambda decision — keep 5 or fitted (Marcos → all)
+- [x] **H5** Lambda decision — keep 5 or fitted (Marcos → all) (decided 2026-12-07: keep lam = 5)
 - [ ] **H6** Results frozen: every `results/*.npz` + final figure pushed (all)
 - [ ] **H7** Slide sections sent to Marcos (Shouvik, Rey)
 - [ ] **H8** Timed rehearsal (all)
@@ -56,7 +56,7 @@ Start without waiting: test agents on a toy env (3 states, 2 actions, known answ
 ## Marcos (C) — Data & deep RL
 Start without waiting: SB3 install, DQN smoke test, data work. The wrapper starts after H2.
 - [x] **M1** Install SB3 (see `requirements.txt`); DQN smoke test on CartPole; download Favorita files (on `main` via PR #5, 2026-12-07)
-- [ ] **M2** Demand fit: one store, one perishable item; Poisson vs over-dispersion; note censored demand. **Hard stop at 2 hours.** Recommendation = **H5**
+- [x] **M2** Demand fit: one store, one perishable item; Poisson vs over-dispersion; note censored demand. **Hard stop at 2 hours.** Recommendation = **H5** (done; H5 decided 2026-12-07: keep lam = 5)
 - [x] **M3** `env/gym_wrapper.py`: observation x/Q, `Discrete(Q+1)`, reward scaled by ~1/50 (on `main` via PR #5, 2026-12-07)
 - [x] **M4** **E6a**: DQN at m = 3 vs V* (on `main` via PR #5, 2026-12-07; DQN oscillates, see log)
 - [x] **M5** **E6b**: DQN at m = 8 vs best order-up-to, common random numbers (on `marcos`, 2026-12-07; LIFO DQN +1.1% over rule, FIFO slightly below)
