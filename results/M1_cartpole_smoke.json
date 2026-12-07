@@ -1,0 +1,72 @@
+{
+  "env": "CartPole-v1",
+  "algo": "SB3 DQN",
+  "total_timesteps": 50000,
+  "dqn_kwargs": {
+    "learning_rate": 0.0023,
+    "batch_size": 64,
+    "buffer_size": 100000,
+    "learning_starts": 1000,
+    "gamma": 0.99,
+    "target_update_interval": 10,
+    "train_freq": 256,
+    "gradient_steps": 128,
+    "exploration_fraction": 0.16,
+    "exploration_final_eps": 0.04,
+    "policy_kwargs": {
+      "net_arch": [
+        256,
+        256
+      ]
+    }
+  },
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "eval_seeds": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010,
+    1011,
+    1012,
+    1013,
+    1014,
+    1015,
+    1016,
+    1017,
+    1018,
+    1019
+  ],
+  "pass_return": 195.0,
+  "pass_seeds": 3,
+  "passed": true,
+  "dqn_mean_per_seed": [
+    96.5,
+    357.4,
+    500.0,
+    306.9,
+    426.9
+  ],
+  "random_mean": 21.7,
+  "train_seconds": [
+    14.7,
+    15.9,
+    16.0,
+    17.5,
+    16.2
+  ],
+  "date": "2026-12-05",
+  "git_commit": "3aa405b"
+}

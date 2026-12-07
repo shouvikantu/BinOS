@@ -34,6 +34,12 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **`.gitignore` updated:** also ignores `data/raw/`, `*.zip`, `*.7z`, `.ipynb_checkpoints/`. Why: the Favorita data is many GB and must not go into git; derived small files can still be committed.
 - **H2 ticked in TODO** on the basis that Shouvik merges `shouvik` into `main` right after (tests: 32/32). If the merge does not happen, untick it.
 
+### 2026-12-05 — M1 DQN smoke test (`experiments/m1_cartpole_smoke.py`) — Marcos
+- **Marcos's venv uses Python 3.14.7** (Homebrew), not 3.15.2. Same package versions as Shouvik; the 32 env tests pass in it.
+- **Smoke test = SB3 DQN on CartPole-v1, 50k steps, RL-Zoo tuned hyperparameters, CPU.** Why: a known-solvable task checks the SB3/torch install before M3/M4.
+- **Pass rule: at least 3 of 5 learning seeds (0..4) reach a mean greedy return of 195 or more over eval seeds 1000..1019.** Why: one seed is not enough to judge DQN (see Problems).
+- **`device="cpu"`.** Why: the networks are small; MPS works but is not needed.
+
 ### 2026-12-05 — Explainer website (`site/index.html`, `site/engine.js`)
 - **What:** an interactive page for people outside the course: play the baker for 14 days, see the perfect-plan map, watch a Q-learning learner practise, plain-words learner cards, the questions we want to answer, and our status. Published as a private artifact (link given to Shouvik); the files live in `site/` so anyone can edit them.
 - **`site/engine.js` is a small JavaScript copy of the shop, for the website only.** Why: the page must run in a browser with no server. It is NOT used for any result. Official numbers still come from the Python code and `results/`.
@@ -41,6 +47,18 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Status text is data at the top of `index.html`** (`STATUS_NEXT`, `STATUS`, `LEARNERS`, `QUESTIONS`, `TEAM`). Update those arrays as work moves, then republish. Marcos's items are marked "planned" because nothing from his lane is on `main` yet.
 - **Page shows no official results**, on purpose (rule 6). All numbers on it are labelled live demo.
 - **Website updated after S4/S5:** status columns, scoreboard (81 checks, 4 of 5 learner types written, 1 saved result), the "right now" note, the Planner card (now written and tested) and Question 1 (now answers with the saved E1 result). New panel "Our first saved result" shows only numbers from `results/E1_dp.json`. The page's "How many mutation checks" text says 14 breaks, 3 missed at first (1 in `env.model()`, 2 in `dp/evaluate.py`); the 4th unresolved case (policy iteration tie guard) is treated as harmless and is not counted as missed.
+
+### 2026-12-05 — M1 Favorita data downloaded (Marcos)
+- **Kaggle "Corporación Favorita Grocery Sales Forecasting" (2018), all 8 `.7z` files, in `data/raw/`** (git-ignored). Extracted only `items.csv` (4,100 items), `stores.csv` (54 stores), `train.csv` (4.7 GB). Why: the spec (§6) needs only these; the rest stay compressed.
+- **Unpacked with `7zz` (Homebrew `sevenzip`).** Not a Python dependency, so not in `requirements.txt`.
+
+### 2026-12-05 — M2 demand fit (`experiments/m2_demand_fit.py`) — Marcos
+- **Window: 2017-01-01..2017-08-15 (227 days), perishable items only.** Why: recent data, no multi-year trend; the slice is cached in `data/raw/train_2017_perishable.pkl` (6.1M rows, 36 s to build).
+- **Pick rules (in code, not by hand):** BREAD/BAKERY; whole units; no returns; never on promotion in 2017; sold on every day the store was open; then mean closest to 5. Why: fits the bakery story, the integer MDP and Q=10. **Bias:** "closest to 5" pulls the pick toward the default lam.
+- **Small bias: the "sold on every open day" filter removes all zero-sales days.** It keeps only items that never had a zero day, so the fitted series (226 days) has no zeros by construction. The picked item is likely steadier and higher-selling than a typical perishable item.
+- **Missing row = 0 sales only on days the store was open** (store sold any perishable that day). Why: dates like Jan 1 are closures, not zero demand.
+- **Picked: store 51, item 153398** (91 pairs passed the filters).
+- **H5 not decided yet** (Marcos decides Tue 8). Options in Results below.
 
 ### 2026-12-05 — S4/S5: exact methods, simple rule, E1 (`dp/`, `baselines/`, `experiments/e1_dp.py`, `plots/e1_heatmaps.py`)
 - **Value iteration and policy iteration written from scratch** (NumPy + scipy sparse for the `P` matrices). Policy evaluation solves the linear system `(I - gamma P_pi) V = R_pi` with scipy's sparse solver instead of looping. Why: exact (no simulation noise) and fast; this is the standard way to evaluate a policy and still our own code for the algorithms.
@@ -50,6 +68,16 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Best order-up-to S is chosen by the exact discounted value averaged over a uniform start**, the same metric learners are judged on. The long-run average daily reward is reported alongside (the spec's pilot-table number). Both pick the same S (8 for FIFO, 6 for LIFO).
 - **E1 saves `results/E1_dp.npz` + `.json` and `results/E1_policy_heatmaps.png`.** The figure is plain matplotlib from the saved file, because Rey's shared plotting style (H3) is not on `main` yet. Swap it in once merged.
 - **Tests:** `dp/test_dp.py` (33) and `baselines/test_base_stock.py` (16), plus the 32 env tests. Includes the spec section 10 check: exact V vs 300 simulated 1000-day returns.
+
+### 2026-12-05 — M3 Gymnasium wrapper (`env/gym_wrapper.py`, `env/test_gym_wrapper.py`) — Marcos
+- **New files only; no change to Shouvik's `env/perishable.py`.** INTERFACE §3 assigns the wrapper to Marcos.
+- **Follows INTERFACE §3:** observation `x / Q` (float32, `[0,1]^(m-1)`), `Discrete(Q+1)`, reward divided by `reward_scale=50`.
+- **Episodes of `max_days=500`, marked `truncated`, never `terminated`.** Why: the task never ends; SB3's DQN bootstraps through a truncation, so the cut does not make it think the shop closes. 500 matches the spec's MC episode length.
+- **`reset(seed=...)` reseeds the simulator's own generator.** Why: INTERFACE says all randomness comes from `env.rng`; one seed then fixes demand and start states.
+- **`reset(options={"state": ...})` starts from a given shelf; `observe(state)` is public.** Why: M4 needs to score the DQN's greedy action in every state against V*.
+- **`info` keeps unscaled `reward`, `profit` (accounting) and the flows.** Why: evaluation must never undo the scaling by hand.
+- **Tests: 15**, including Gymnasium's and SB3's env checkers and a step-by-step match against the raw simulator (FIFO and LIFO). Planted 6 bugs one at a time (no reward scaling, obs not divided by Q, cut marked terminated, seed ignored, state not advanced, wrong obs): all 6 caught.
+- **Speed:** 5k DQN steps in 1.4 s on CPU, so 300k steps is about 1.5 min per seed.
 
 ### 2026-12-05 — S6: E8 waste vs profit (`experiments/e8_waste.py`, `plots/e8_tradeoff.py`)
 - **For each w in {0, 2, 5, 10, 20} we re-solve the exact problem and score the plan with the fixed accounting profit** `p*sales - c*q - h*carried`. The penalties `w` and `b` only shape the plan and never enter the reported profit. A test checks the same plan gets the same profit whatever `w` it was solved with. Lost-sales penalty `b` stays 3.
@@ -61,6 +89,21 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Scoreboard now 95 checks, 4 of 5 tools, 2 saved results; 18 deliberate breaks (3 slipped through).** S7 moved to "Doing now"; "Second result: waste versus profit" added to Done; Q5 answers with the saved E8 finding.
 - **New panel "Our second saved result"** with the LIFO table. Every number was checked against `results/E8_waste.json` before publishing (typed by hand into the page, so re-check if E8 is rerun).
 - **Published as a new version of the same private Artifact** (link unchanged).
+
+### 2026-12-05 — M4 / E6a: DQN at m=3 vs V* (`experiments/e6a_dqn_m3.py`, `plots/e6a_convergence.py`) — Marcos
+- **Run at lam=5 (current default).** H5 is still open; a rerun takes about 9 min if lam changes.
+- **Graded exactly, not by simulation:** every 10k steps, the greedy action in all 121 states -> `policy_value` (exact V^pi) and long-run average daily reward. Metric: gap = (mean V* - mean V^pi) / mean V*, uniform start (same as `best_base_stock`).
+- **DQN settings (our choice; spec fixes none):** 300k steps, lr 5e-4, buffer 100k, learning_starts 5k, batch 64, train_freq 4, target update every 1k steps, epsilon 1 -> 0.05 over the first 60k steps, net [64, 64], gamma 0.99, reward / 50, 500-day truncated episodes. Seeds 0..4, FIFO and LIFO.
+- **Sanity check in the script:** E1's saved V* equals the exact value of E1's optimal policy under today's model.
+- **Figure on a linear axis.** A log axis turned the 5-seed CI's below-zero edge into fake dips toward 0.
+
+### 2026-12-05 — `env/perishable.py`: state index computed, not stored (for E6b, m=8) — Marcos, approved by Shouvik
+- **Change:** `__init__` no longer builds the state list and index dict; it stores `_S = (Q+1)**(m-1)`. `state_index` reads the state as a base-(Q+1) number; new `_decode(i)` is its inverse; `states()` is built on demand (same order); `model()` builds the list once locally. Public interface (INTERFACE.md) unchanged.
+- **Why:** the stored list grows 11x per m and blocked DQN at m=8. A base-(Q+1) number gives exactly the same order as `itertools.product`, with no memory.
+- **Approved by Shouvik (owner of `env/`) on 2026-12-05**; made on `marcos`, he reviews.
+- **Act 1 unchanged:** `reset()` still draws one integer in [0, S), so draws are identical (1000 draws × seeds 0..4 × m=3,4 compared with the old code). `model()` gives identical P and R at m=3 and m=4. E1 re-run: every saved array identical; only run times differ. Saved E1 files left as they were.
+- **Cost:** `model()` is about 1.5x slower (m=4: 0.61 s vs 0.41 s) because each index is computed instead of looked up. Matters only for E5's DP part at m=5-6; a local dict inside `model()` would undo it if needed.
+- **Tests:** 18 new in `env/test_env.py` (index/decode inverse vs `states()` at m=2,3,4; reset draws match the old code; bad states raise KeyError; m=8 builds and runs 10k steps under 2 s). `env/`: 65 pass; whole repo: 128 pass.
 
 ### 2026-12-05 — S7: E5 exact-methods scaling (`experiments/e5_scaling.py`, `plots/e5_scaling.py`)
 - **Measure for m = 2..6: model build time, value-iteration time, size of the sparse model, size the dense table would be, peak process memory.** FIFO only: the sizes and number of sweeps do not depend on who is served first.
@@ -87,6 +130,13 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - Result: 4 of 5 were caught. Dropping the tail mass was NOT caught: at lam=5, d_max=30 the tail is about 1e-15, below test tolerance.
 - Fix: added `test_model_puts_demand_tail_mass_on_d_max` (d_max=3, where the tail is large). It fails when the tail is dropped, and passes with the code as written.
 
+### 2026-12-05 — M1: DQN failed CartPole with seed 0 (Marcos)
+- First version used only seed 0: mean return 96.5 (random policy 21.7), below the 195 bar. Rerun gave the same 96.5, so it is reproducible, not a bad install.
+- Per-episode returns were bimodal: most around 110, three episodes at 16–21.
+- Tried 3 seeds × {50k, 100k} steps: 50k gave 96.5 / 357.4 / 500.0; 100k gave 18.9 / 308.4 / 401.9. **Training longer made seed 0 worse** (collapse after learning).
+- Fix: judge over all 5 seeds instead of one (see Decisions). Not a fix for the instability itself.
+- Lesson for M4–M6: report DQN as mean ± CI over seeds, and save/evaluate checkpoints during training rather than only the final network. Candidate material for the M6 failure write-up.
+
 ### 2026-12-05 — Demo learner stalled about 6% below the perfect plan
 - Symptom: in the website's JS Q-learning demo, 8 different seeds all plateaued at 16.2 (oldest first) against 17.43 for the perfect plan, and 15x more practice (20k to 300k days) did not help.
 - Tried: removing the step-size floor (0.02) did nothing (same scores).
@@ -95,6 +145,15 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - Note for Rey: if the Python Q-learning plateaus below the optimum with a gamma of 0.99, try an optimistic start before blaming the code.
 - Also fixed in the page: the `hidden` attribute was overridden by `display:grid` in CSS (panels showed when they should not), found while testing in the browser.
 
+### 2026-12-05 — M2: real demand is over-dispersed; Poisson underfits the tail (Marcos)
+- **Known limitation: Poisson vs negative binomial.** Picked item: var/mean 1.75 (Poisson = 1; dispersion test p = 3e-11). Negative binomial (r = 7.8) wins on AIC: 1140.9 vs 1180.1 for Poisson.
+- Not a weekday effect: var/mean within weekdays is still 1.69.
+- **Known limitation: weekday effect, and the state has no weekday.** Weekday means run from 4.6 (Thu) to 7.3 (Wed). Our state is stock by age only, so if demand depends on the weekday, the state is not fully Markov: the same shelf calls for different orders on different days. Weekday demand stays optional (spec scope control); not modelled.
+- Not a fluke of the pick: across all 91 candidates, median var/mean 2.95 (10–90%: 1.78–6.76); 99% are above 1.2. The picked item is one of the *least* over-dispersed.
+- Consequence: Poisson(5.83) says P(D > 10) = 3.6%; the data show 9.3% of days above 10. Our env's lost-sales risk is too optimistic for real items.
+- Censored demand: sales ≤ demand, so lam = 5.83 is a lower bound. Shelf stock is not in the data, so stock-out days cannot be identified. By construction this item has no zero-sale days (see the filter bias under Decisions).
+- Not fixed: adding negative-binomial demand would change shared code (`env/`, `step()` and `model()`). Only do it if the group agrees (rule 4).
+
 ### 2026-12-05 — Tests missed two bugs in `dp/evaluate.py` until we broke the code on purpose
 - Check: 9 deliberate breaks (wrong discount, wrong rows in `policy_matrix`, dropped demand tail in `expected_flows`, missing lost-sales penalty in `business_metrics`, un-normalised start, VI stopping early, PI switching on worse actions, PI stopping after one round).
 - Missed at first: (1) dropping the demand tail in `expected_flows` (tail is about 1e-15 at `d_max=30`, same reason as the earlier `model()` gap) and (2) forgetting the lost-sales penalty in `business_metrics` (my test only checked reward <= profit).
@@ -102,6 +161,17 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - Not fixed: "PI switches on worse actions" still passes. In this problem it behaves like the standard rule because the tie guard only matters when two orders tie exactly. Treated as an equivalent change, not a test gap.
 - Also: the first "never order" test failed on 1e-12 noise (the last sliver of probability on non-empty shelves). Loosened to 1e-9. Not a code bug.
 - Process slip: my first mutation script mangled its arguments and "passed" without applying any change. Rewrote it in Python and checked each target text exists.
+
+### 2026-12-05 — E6a: DQN gets near the optimum fast, then oscillates instead of converging (Marcos)
+- Within 10k steps the gap drops from about 110-125% (untrained) to 3-4%. After that it does not improve: it jumps between about 1% and 10% for the rest of the 300k steps.
+- Every seed found a good policy at some checkpoint (best gap 0.8-2.1%), but none kept it. Final gap: FIFO 3.76%, LIFO 4.27% (mean of 5).
+- Unstable greedy policy: between two checkpoints 10k steps apart, the order changes in 76% of states (FIFO) and 33% (LIFO).
+- Likely causes (not yet tested): constant learning rate, epsilon stays at 0.05, frequent target updates; under FIFO many orders are nearly tied, so small Q changes flip the greedy action.
+- Not fixed yet. Candidate for M6 (diagnose one DQN failure): try a lower or decaying learning rate, slower or soft target updates, and keeping the best checkpoint. At m=8 there is no V*, so the checkpoint would have to be picked by simulation.
+
+### 2026-12-05 — `PerishableInventory` could not be built at m=8 (found in M3 review) — Marcos
+- `__init__` stored every state tuple and a dict of their indices. Measured before the fix: m=6 0.16 s / 26 MB, m=7 1.8 s / 356 MB (tracemalloc peak). m=8 not run: about 11x more again (roughly 20-35 s and 4-5 GB). That blocks E6b.
+- Fix: see Decisions (index computed, not stored). After: building the env at m=7 or m=8 takes under 1 ms and about 2 kB.
 
 ## Results
 - Only numbers saved in `results/` (with settings) go here.
@@ -118,6 +188,8 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
   - LIFO, optimal: profit 16.43, waste 2.8%, fill 90.7%. LIFO, best rule: profit 16.18, waste 4.2%, fill 90.1%.
 - **Solver cost:** value iteration about 2,570 passes (0.05 s); policy iteration 5 rounds (0.007 s); the two agree on V.
 - **Caveat:** `E1_dp.json` records `git: ...+uncommitted changes` because it was run before committing. Re-run `python -m experiments.e1_dp` after the commit to stamp the real hash.
+- **M1 CartPole smoke test** (`results/M1_cartpole_smoke.{npz,json}`): DQN mean greedy return per seed 0..4 = 96.5, 357.4, 500.0, 306.9, 426.9; random policy 21.7. 4/5 seeds ≥ 195 → PASS. ~16 s training per seed.
+- **M2 demand fit** (`results/M2_demand_fit.{npz,json}`, series in `data/favorita_store51_item153398_2017.csv`): store 51, item 153398 (BREAD/BAKERY), 226 open days. Poisson lam = 5.83 (95% CI 5.51–6.14; excludes 5). Variance 10.19, var/mean 1.75. NB r = 7.82; AIC 1180.1 (Poisson) vs 1140.9 (NB). Weekday means 4.59 (Thu) to 7.28 (Wed).
 - **E8 (exact, saved in `results/E8_waste.npz` and `.json`; same settings as E1).** Accounting profit per day, waste rate, fill rate, from a uniform start:
 
   | Customers | w | Profit | Waste rate | Fill rate | Mean order |
@@ -153,3 +225,10 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
   - **m=6 still runs on this laptop (about 2.5 minutes in total).** Extrapolating by 11x (NOT measured): m=7 would be ~1.8 million situations, ~15 min per solve and several GB for the model, with a peak likely above 20 GB, so it would likely stop here for lack of memory.
   - **Caveats:** one run per m on a laptop that was also doing other things, so small times (m<=3) are rough. Peak memory includes ~100 MB of Python and libraries. Q-learning part (Rey) is not included.
 - **Caveat:** `E1_dp.json` and `E8_waste.json` record `git: ...+uncommitted changes` when run before committing. Re-run both (`python -m experiments.e1_dp`, `python -m experiments.e8_waste`) after committing to stamp the real hash.
+- **E6a DQN at m=3** (`results/E6a_dqn_m3.{npz,json}`, figure `results/E6a_convergence.png`): 300k steps, 5 seeds, lam=5.
+  | Customers | Final gap to V* (mean, 5 seeds) | Best checkpoint gap (mean) | Best order-up-to gap | Final avg daily reward | Optimum |
+  |---|---|---|---|---|---|
+  | FIFO | 3.76% (1.41-8.44) | 1.23% | 0% | 16.71 | 17.35 |
+  | LIFO | 4.27% (2.14-5.65) | 1.15% | 4.50% | 13.77 | 14.39 |
+  - LIFO: after the first 60k steps, 56% of checkpoints beat the best order-up-to rule; the final policies are on average level with it (4.27% vs 4.50%).
+  - FIFO: no checkpoint after 60k steps matches the rule (which is optimal here).
