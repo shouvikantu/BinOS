@@ -130,6 +130,12 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Tested at m=3, same 5 seeds × FIFO/LIFO × 300k steps as E6a, graded exactly:** offset alone, lr decay alone (linear 5e-4 -> 0), both. Baseline = the saved E6a runs.
 - **Chosen for M5: both.** Best final gap and the steadiest curve (see Results).
 
+### 2026-12-07 — M5 / E6b: DQN at m=8 vs best order-up-to (`experiments/e6b_dqn_m8.py`, `plots/e6b_dqn_m8.py`) — Marcos
+- **No V* at m=8 (1.9e7 states), so judged by simulation with common random numbers:** every policy starts from an empty shelf, so the generator draws only demand; same 20 × 1000-day demand sequences (eval seeds 1000..1019) for every policy; differences are paired per seed.
+- **Nothing is chosen on the eval seeds:** best S by grid search 0..40 on tuning seeds 2000..2019 (average daily reward); DQN checkpoint kept by simulated reward on seeds 2000..2004 every 25k steps. Both "final" and "best checkpoint" are reported.
+- **Order-up-to rule computed from the shelf** (`clip(S - sum(x), 0, Q)`), since `baselines.order_up_to_policy` needs the full state list.
+- **DQN settings = E6a's + M6's fix:** reward offset (c = best rule's tuning reward: 17.60 FIFO, 16.61 LIFO) and lr 5e-4 -> 0; 500k steps (spec 200k-500k); 5 seeds; lam=5.
+
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
 - Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
@@ -187,6 +193,12 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Fixes, one per cause:** reward offset (values start near 0; removes cause 2) and learning-rate decay (shrinks the noise; helps with cause 1).
 - **Result:** offset + lr decay cuts the final gap from 3.76% to 0.35% (FIFO) and 4.27% to 0.22% (LIFO); churn falls from 76% to 38% and 33% to 16%. Each fix alone helps less (Results).
 - **Not fully fixed:** churn is still 16-38%: near-tied orders keep flipping, but they now cost little. LR decay alone looks good only at the very end (the rate reaches 0 and freezes the net); its last-100k average stays ~1.9%.
+
+### 2026-12-07 — E6b: notes on the m=8 result (Marcos)
+- **FIFO: DQN does not beat the rule** (final -0.06 reward/day, CI ±0.02; best checkpoint -0.02 ± 0.01). Expected: at m=3 FIFO the rule is optimal, and an 8-day shelf life wastes nothing under either policy.
+- **LIFO: DQN beats the rule on every seed** (+0.19 reward/day, ±0.04, about +1.1%). The learning curve is still rising at 500k steps, so more training might add more (not tested).
+- **Reward vs profit differ:** under LIFO, DQN's training reward is higher, but its accounting profit is slightly lower (17.64 vs 17.69). It sells more (fill 96.1% vs 94.9%) and wastes less (0.59% vs 0.81%), which the w and b penalties reward but plain profit does not. Report both.
+- **Figure caveat:** the dashed rule line in the learning curves is the rule's reward on tuning seeds 2000..2019, while DQN's curve uses 2000..2004 (labelled).
 
 ## Results
 - Only numbers saved in `results/` (with settings) go here.
@@ -262,3 +274,13 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 
   - LIFO: with both fixes all 5 seeds end far better than the best order-up-to rule (0.22% vs 4.50% gap).
   - FIFO: the rule is optimal; DQN ends 0.35% below it.
+- **E6b DQN at m=8** (`results/E6b_dqn_m8.{npz,json}`, figure `results/E6b_dqn_m8.png`): 500k steps, 5 learning seeds, 20 × 1000 days on eval seeds 1000..1019, empty-shelf start, lam=5.
+
+  | Customers | Policy | Reward/day | Profit/day | Waste rate | Fill rate | DQN − rule, reward (95% CI) |
+  |---|---|---|---|---|---|---|
+  | FIFO | best rule (S=9) | 17.65 | 17.80 | 0.00% | 98.9% | |
+  | FIFO | DQN final | 17.59 | 17.92 | 0.00% | 97.8% | −0.059 ± 0.023 |
+  | FIFO | DQN best checkpoint | 17.63 | 17.88 | 0.00% | 98.4% | −0.017 ± 0.015 |
+  | LIFO | best rule (S=7) | 16.72 | 17.69 | 0.81% | 94.9% | |
+  | LIFO | DQN final | 16.91 | 17.64 | 0.59% | 96.1% | +0.187 ± 0.043 |
+  | LIFO | DQN best checkpoint | 16.92 | 17.67 | 0.56% | 95.9% | +0.192 ± 0.049 |
