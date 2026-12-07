@@ -1,0 +1,100 @@
+{
+  "experiment": "E6a",
+  "what": "SB3 DQN at m=3 graded exactly against V* (E1) every eval step",
+  "params": {
+    "m": 3,
+    "Q": 10,
+    "lam": 5.0,
+    "p": 10,
+    "c": 6,
+    "h": 0.5,
+    "w": 5,
+    "b": 3,
+    "d_max": 30
+  },
+  "gamma": 0.99,
+  "total_steps": 300000,
+  "eval_every": 10000,
+  "reward_scale": 50.0,
+  "max_days": 500,
+  "dqn_kwargs": {
+    "gamma": 0.99,
+    "learning_rate": 0.0005,
+    "buffer_size": 100000,
+    "learning_starts": 5000,
+    "batch_size": 64,
+    "train_freq": 4,
+    "gradient_steps": 1,
+    "target_update_interval": 1000,
+    "exploration_fraction": 0.2,
+    "exploration_final_eps": 0.05,
+    "policy_kwargs": {
+      "net_arch": [
+        64,
+        64
+      ]
+    }
+  },
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "metric": "gap_pct = 100 * (mean_s V*(s) - mean_s V^pi(s)) / mean_s V*(s), uniform start like env.reset()",
+  "summary": {
+    "FIFO": {
+      "V_star_mean": 1747.67,
+      "rule_gap_pct": -0.0,
+      "final_gap_pct_per_seed": [
+        3.442,
+        1.409,
+        2.231,
+        8.444,
+        3.264
+      ],
+      "best_gap_pct_per_seed": [
+        2.141,
+        0.833,
+        0.795,
+        1.153,
+        1.219
+      ],
+      "train_seconds": [
+        51.9,
+        48.2,
+        52.7,
+        48.7,
+        47.8
+      ]
+    },
+    "LIFO": {
+      "V_star_mean": 1446.85,
+      "rule_gap_pct": 4.503,
+      "final_gap_pct_per_seed": [
+        5.614,
+        3.977,
+        5.651,
+        2.142,
+        3.976
+      ],
+      "best_gap_pct_per_seed": [
+        1.232,
+        0.771,
+        1.075,
+        1.241,
+        1.441
+      ],
+      "train_seconds": [
+        51.7,
+        50.7,
+        56.1,
+        56.0,
+        54.9
+      ]
+    }
+  },
+  "date": "2026-12-05",
+  "git": "44d5d67"
+}

@@ -30,8 +30,8 @@ Tick a box when it is done AND pushed to `main` with tests passing.
 - [x] **S3** `model()` with sparse transitions, demand truncated at `d_max` — done early with S2, its tests need it
 - [x] **S4** `dp/value_iteration.py`, `dp/policy_iteration.py`, `dp/evaluate.py`. Push = **H4**
 - [x] **S5** `baselines/base_stock.py`: best S by grid search (**done with H4**); reproduce pilot table (matches); **E1** heatmaps FIFO vs LIFO (`results/E1_policy_heatmaps.png`)
-- [ ] **S6** **E8**: re-solve for w in {0, 2, 5, 10, 20}; evaluate all with accounting profit; trade-off plot
-- [ ] **S7** **E5** DP part: runtime and memory vs m = 2..6
+- [x] **S6** **E8**: re-solve for w in {0, 2, 5, 10, 20}; evaluate all with accounting profit; trade-off plot (`results/E8_waste.*`, `results/E8_tradeoff.png`)
+- [x] **S7** **E5** DP part: runtime and memory vs m = 2..6 (`results/E5_dp_scaling.json`, `results/E5_scaling.png`). Rey adds the Q-learning lines on the same axes (R-item for E5)
 - [ ] **S8** Fill in course spreadsheet; review Marcos's code
 - [ ] **S9** Slides: problem, MDP, exact solution, E8
 - [ ] **S10** Rehearsal
@@ -55,10 +55,10 @@ Start without waiting: test agents on a toy env (3 states, 2 actions, known answ
 
 ## Marcos (C) — Data & deep RL
 Start without waiting: SB3 install, DQN smoke test, data work. The wrapper starts after H2.
-- [ ] **M1** Install SB3 (see `requirements.txt`); DQN smoke test on CartPole; download Favorita files
+- [x] **M1** Install SB3 (see `requirements.txt`); DQN smoke test on CartPole; download Favorita files (done on `marcos`, 2026-12-05; not yet on `main`)
 - [ ] **M2** Demand fit: one store, one perishable item; Poisson vs over-dispersion; note censored demand. **Hard stop at 2 hours.** Recommendation = **H5**
-- [ ] **M3** `env/gym_wrapper.py`: observation x/Q, `Discrete(Q+1)`, reward scaled by ~1/50
-- [ ] **M4** **E6a**: DQN at m = 3 vs V*
+- [x] **M3** `env/gym_wrapper.py`: observation x/Q, `Discrete(Q+1)`, reward scaled by ~1/50 (done on `marcos`, 2026-12-05; not yet on `main`)
+- [x] **M4** **E6a**: DQN at m = 3 vs V* (done on `marcos`, 2026-12-05; DQN oscillates, see log; not yet on `main`)
 - [ ] **M5** **E6b**: DQN at m = 8 vs best order-up-to, common random numbers
 - [ ] **M6** Diagnose one DQN failure in depth (what broke, how found, what fixed); review Rey's code
 - [ ] **M7** Slides: scaling up, what failed, takeaways; **merge the deck**

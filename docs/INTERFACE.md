@@ -65,6 +65,8 @@ All take the exact model `(P, R)` from `env.model()`. Policies are int arrays of
   - `order_up_to_policy(env, S)`.
   - `constant_order_policy(env)` (always order `floor(lam)`).
   - `best_base_stock(env, P, R, gamma)` grid-searches `S` and returns `best_S`, `S_values`, `mean_value`, `avg_reward` and `policy`. `S` is chosen by the discounted value averaged over a uniform start; `avg_reward` is the long-run average daily reward (the pilot table's number).
+- Saved E5 exact-methods results (`results/E5_dp_scaling.json`): `rows`, one per `m` in 2..6, each with `states`, `actions`, `nnz`, `build_seconds`, `vi_seconds`, `vi_iterations`, `model_bytes`, `dense_model_bytes`, `qtable_bytes`, `baseline_rss_bytes`, `peak_rss_bytes`. FIFO, default params, one run per `m` in a fresh process. For the Q-learning part, add the same `m` and the same seconds / peak-memory fields so both go on one plot (`plots/e5_scaling.py` draws the exact part).
+- Saved E8 results (`results/E8_waste.npz`, `E8_waste.json`) hold, per issuing rule, the optimal plan for each `w` in {0, 2, 5, 10, 20} (`FIFO_policy`, shape `(5, S)`) and its accounting profit, waste rate, fill rate and mean order, plus a profit-only reference plan (`w=0, b=0`).
 - Saved E1 results (`results/E1_dp.npz`, `E1_dp.json`) hold `V`, `Q`, `mu*`, the optimal and best-rule policies for FIFO and LIFO, keyed `FIFO_...` and `LIFO_...`.
 - For simulation-based work, `env.step` is all you need; the exact tools are for grading.
 
