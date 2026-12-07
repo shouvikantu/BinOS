@@ -60,7 +60,7 @@ Start without waiting: SB3 install, DQN smoke test, data work. The wrapper start
 - [x] **M3** `env/gym_wrapper.py`: observation x/Q, `Discrete(Q+1)`, reward scaled by ~1/50 (on `main` via PR #5, 2026-12-07)
 - [x] **M4** **E6a**: DQN at m = 3 vs V* (on `main` via PR #5, 2026-12-07; DQN oscillates, see log)
 - [x] **M5** **E6b**: DQN at m = 8 vs best order-up-to, common random numbers (on `marcos`, 2026-12-07; LIFO DQN +1.1% over rule, FIFO slightly below)
-- [ ] **M6** Diagnose one DQN failure in depth (what broke, how found, what fixed); review Rey's code (DQN diagnosis done 2026-12-07, see log; Rey's code review still to do)
+- [x] **M6** Diagnose one DQN failure in depth (what broke, how found, what fixed); review Rey's code (DQN diagnosis done 2026-12-07, see log; Rey's code reviewed 2026-12-07, findings in log)
 - [ ] **M7** Slides: scaling up, what failed, takeaways; **merge the deck**
 - [ ] **M8** Rehearsal
 - [ ] Report: data, DQN, E5/E6, Q&A answers

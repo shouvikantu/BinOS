@@ -206,6 +206,13 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Reward vs profit differ:** under LIFO, DQN's training reward is higher, but its accounting profit is slightly lower (17.64 vs 17.69). It sells more (fill 96.1% vs 94.9%) and wastes less (0.59% vs 0.81%), which the w and b penalties reward but plain profit does not. Report both.
 - **Figure caveat:** the dashed rule line in the learning curves is the rule's reward on tuning seeds 2000..2019, while DQN's curve uses 2000..2004 (labelled).
 
+### 2026-12-07 — M6 code review: Marcos → Rey (`origin/rey` at 71e4c67) — Marcos
+- **Scope (about 30 min, spec):** `agents/` (MC, SARSA, Q-learning, base, observations), `tests/test_agents.py`, `experiments/e2_tabular.py`, `experiments/e7_representation.py`, the E5 memory helper. Read-only; nothing changed on `rey`.
+- **Checks run:** Rey's 150 tests pass on his branch (Marcos's venv). His branch merges into `main` with no conflicts.
+- **Must fix before merging to `main`:** `.gitignore` has committed merge-conflict markers (lines 1-7 and 23). All rules still apply (checked: `data/raw/` and `*.zip` are ignored), but the markers would be merged into `main` as-is.
+- **Correct, no change needed:** Q-learning (max target) and SARSA (next-action target) updates; every-visit MC with 500-day episodes, update on the first 300 steps, exploring starts with a uniform first action; E2 grades every checkpoint exactly with `policy_value`; E7 lifts the total-stock policy to full states as INTERFACE §4 says and reuses E2's seeds and steps (asserted).
+- **Suggestions (not bugs):** (1) Q starts at 0 while true values are ~1700; the website's JS demo stalled 6% below optimal for that reason, so an optimistic start may help Q-learning (cheap to test). (2) Unvisited states get order 0 in graded policies (argmax of zeros); fine, but worth one line in the report since E2 averages V over all states. (3) `psutil` is imported at top level and pinned (`psutil==7.2.2`) but only used on Windows; the team keeps requirements unpinned. (4) E5 memory: `peak_wset` (Windows) vs `ru_maxrss` (Shouvik's Mac) are not the same measure; say so if both go on one plot. (5) Files start with a UTF-8 byte-order mark; harmless.
+
 ## Results
 - Only numbers saved in `results/` (with settings) go here.
 - **E1 (exact, saved in `results/E1_dp.npz` and `.json`; gamma 0.99, m=3, Q=10, lam=5, p=10, c=6, h=0.5, w=5, b=3, d_max=30, no randomness).** Average daily training reward in the long run from a uniform start:
