@@ -1,0 +1,17 @@
+{
+    "m": 2,
+    "seed": 2,
+    "lambda": 5,
+    "gamma": 0.99,
+    "alpha": 0.1,
+    "issuing": "FIFO",
+    "states": 11,
+    "visited_qtable_states": 11,
+    "training_steps": 1000000,
+    "training_seconds": 36.182544399996914,
+    "capture_seconds": 0.0015224000035232166,
+    "baseline_rss_bytes": 97996800,
+    "peak_rss_bytes": 98058240,
+    "date": "2026-12-07",
+    "git_commit": "f155f83106528b0bc3f46fe20c024811eba0cc58"
+}
