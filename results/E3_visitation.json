@@ -1,0 +1,22 @@
+{
+    "lambda": 5,
+    "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+    ],
+    "alpha": 0.1,
+    "gamma": 0.99,
+    "training_steps": 1000000,
+    "source": "results/E2_tabular_main.npz",
+    "weighting": "optimal policy stationary distribution",
+    "metrics": [
+        "state_action_coverage",
+        "unweighted_loss",
+        "training_weighted_loss",
+        "optimal_weighted_loss"
+    ],
+    "git_commit": "075a941cdf2f7797469e939314221e907214dacc"
+}
