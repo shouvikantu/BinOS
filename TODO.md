@@ -68,9 +68,9 @@ Start without waiting: SB3 install, DQN smoke test, data work. The wrapper start
 - [ ] If behind: drop E6b; present E6a plus the documented failure
 
 ## Everyone
-- [ ] After the H2 merge: Rey and Marcos pull `main` into their branches and run `.venv/bin/python -m pytest env/test_env.py`
-- [ ] Marcos: keep raw Kaggle downloads in `data/raw/` (git-ignored), commit only the small fitted-demand file
-- [ ] Code review before results are frozen: Shouvik → Marcos, Rey → Shouvik, Marcos → Rey
+- [x] After the H2 merge: Rey and Marcos pull `main` into their branches and run `.venv/bin/python -m pytest env/test_env.py` (Marcos: done)
+- [x] Marcos: keep raw Kaggle downloads in `data/raw/` (git-ignored), commit only the small fitted-demand file
+- [ ] Code review before results are frozen: Shouvik → Marcos, Rey → Shouvik, Marcos → Rey (Marcos → Rey done 2026-12-07)
 - [ ] Check-ins: after kickoff, after H4 and H5, before the results freeze
 - [ ] Keep the explainer site (`site/`) up to date as work moves: edit the status lists at the top of `site/index.html`, then republish
 - [ ] Slides, then rehearsal
