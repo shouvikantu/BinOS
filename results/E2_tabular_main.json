@@ -1,0 +1,30 @@
+{
+    "lambda": 5.0,
+    "gamma": 0.99,
+    "alpha": 0.1,
+    "epsilon_start": 1.0,
+    "epsilon_min": 0.05,
+    "epsilon_decay_steps": 500000,
+    "episode_length": 500,
+    "mc_update_length": 300,
+    "training_steps": 1000000,
+    "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+    ],
+    "issuing": [
+        "FIFO",
+        "LIFO"
+    ],
+    "initial_distribution": "uniform",
+    "metrics": [
+        "reward",
+        "profit",
+        "waste_rate",
+        "fill_rate"
+    ],
+    "git_commit": "a84a1e15549e1069085caeae28edf59ed9fcb311"
+}

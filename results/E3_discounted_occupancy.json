@@ -1,0 +1,18 @@
+{
+    "experiment": "E3 exact performance gap decomposition",
+    "source": "results/E2_tabular_main.npz",
+    "lambda": 5,
+    "gamma": 0.99,
+    "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+    ],
+    "initial_distribution": "uniform",
+    "occupancy": "discounted occupancy of learned greedy policy",
+    "max_reconstruction_error": 2.3646862246096134e-11,
+    "date": "2026-12-07",
+    "git_commit": "e1b3532fe4b2c3dcda7754e9781bd5d12494fe5f"
+}
