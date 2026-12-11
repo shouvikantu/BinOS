@@ -124,6 +124,12 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Correction to the 2026-12-06 spoken status:** a decaying step size does not help every learner. It helps Monte Carlo and SARSA but makes Q-learning worse (2.6%/3.6% fixed 0.1 vs 8.1%/6.9% decaying, oldest/freshest first).
 - All numbers typed by hand into the page; re-check after any rerun.
 
+### 2026-12-07 — E5 rerun on merged `main` (9f1e2d7), website updated
+- **Why:** the merged `env/perishable.py` computes state indices instead of storing them, which changes model build time and memory. Env tests first (full suite, 136 pass). `results/E5_*` replaced; the file now has a clean git hash.
+- **Model entries and sparse size are identical.** Changed: build at m=6 75 s -> 131 s (1.75x; 1.4x at m=5), solve time about the same, peak memory 1,976 -> 1,512 MB (no stored state list).
+- **Correction:** we had said m=7 would likely stop for lack of memory (guess: over 20 GB peak). With the lower peak the guess is ~17 GB on a 24 GB machine: near the limit, not clearly over. The wall is between m=7 and m=8. Still a guess.
+- **Website:** E5 table and text updated, checks 136, Marcos's work shown as merged, Rey's as still separate.
+
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
 - Check: I broke the code in 5 ways (wrong waste age, FIFO/LIFO swapped, no demand clip in `step()`, no tail mass in `model()`, wrong sign on the lost penalty) and re-ran the tests.
@@ -213,16 +219,16 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
   | m | shelf situations | model entries | build (s) | value iteration (s) | sparse model (MB) | full table would be | peak memory (MB) |
   |---|---|---|---|---|---|---|---|
   | 2 | 11 | 726 | 0.01 | 0.02 | 0.0 | 0.01 MB | 100 |
-  | 3 | 121 | 14,641 | 0.05 | 0.05 | 0.2 | 1.3 MB | 101 |
-  | 4 | 1,331 | 232,254 | 0.55 | 0.45 | 3.0 | 156 MB | 111 |
-  | 5 | 14,641 | 3,219,986 | 6.5 | 6.2 | 40.6 | 18.9 GB | 245 |
-  | 6 | 161,051 | 40,545,626 | 75.2 | 80.1 | 507.8 | 2.3 TB | 1,976 |
+  | 3 | 121 | 14,641 | 0.06 | 0.05 | 0.2 | 1.3 MB | 101 |
+  | 4 | 1,331 | 232,254 | 0.75 | 0.46 | 3.0 | 156 MB | 109 |
+  | 5 | 14,641 | 3,219,986 | 9.2 | 5.8 | 40.6 | 18.9 GB | 240 |
+  | 6 | 161,051 | 40,545,626 | 131.2 | 80.9 | 507.8 | 2.3 TB | 1,512 |
 
   What it shows:
   - **Everything grows about 11x per extra day of shelf life** (shelf situations = 11^(m-1)). Value iteration always needs ~2,578 sweeps (set by gamma and the tolerance, not by m), so time grows with the number of entries.
   - **Sparse matrices are what keep m=6 possible:** the full table would be 2.3 TB, the sparse one is 0.5 GB.
-  - **At m=6 the process peaks at ~2 GB, about 4x the sparse model.** The extra is the Python lists used while building the model. Building takes as long as solving.
-  - **m=6 still runs on this laptop (about 2.5 minutes in total).** Extrapolating by 11x (NOT measured): m=7 would be ~1.8 million situations, ~15 min per solve and several GB for the model, with a peak likely above 20 GB, so it would likely stop here for lack of memory.
+  - **At m=6 the process peaks at ~1.5 GB, about 3x the sparse model.** The extra is the Python lists used while building. Building (131 s) now takes longer than solving (81 s).
+  - **m=6 runs on this 24 GB laptop in about 3.5 minutes.** Extrapolating by 11x (NOT measured): m=7 would be ~1.8 million situations, ~40 minutes (build + solve), ~5.6 GB for the model and a peak near 17 GB, close to this laptop's limit; m=8 would not fit.
   - **Caveats:** one run per m on a laptop that was also doing other things, so small times (m<=3) are rough. Peak memory includes ~100 MB of Python and libraries. Q-learning part (Rey) is not included.
 - **Caveat:** `E1_dp.json` and `E8_waste.json` record `git: ...+uncommitted changes` when run before committing. Re-run both (`python -m experiments.e1_dp`, `python -m experiments.e8_waste`) after committing to stamp the real hash.
 - **E6a DQN at m=3** (`results/E6a_dqn_m3.{npz,json}`, figure `results/E6a_convergence.png`): 300k steps, 5 seeds, lam=5.
@@ -232,3 +238,8 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
   | LIFO | 4.27% (2.14-5.65) | 1.15% | 4.50% | 13.77 | 14.39 |
   - LIFO: after the first 60k steps, 56% of checkpoints beat the best order-up-to rule; the final policies are on average level with it (4.27% vs 4.50%).
   - FIFO: no checkpoint after 60k steps matches the rule (which is optimal here).
+
+## 2026-12-07 — Check of `origin/rey` (016a3b1), not merged yet
+- Trial merge into `main` (temporary copy): no conflicts, 150 tests pass. No change to `env/` or `dp/`.
+- **Problem:** `.gitignore` on `rey` has leftover merge markers (`<<<<<<< HEAD`, `=======`, `>>>>>>> origin/main`) committed. Git merges it without complaint. Fix before merging (keep the `main` version). Not fixed yet.
+- E7 read from saved results: age-aware vs total-stock Q-learning, final gap 2.55% vs 1.67% (FIFO), 3.64% vs 3.15% (LIFO); the 95% interval of the difference includes 0 in both, so no clear difference at 1M steps.
