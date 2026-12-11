@@ -81,10 +81,13 @@ class ExactEvalCallback(BaseCallback):
         return True
 
 
-def run_one(issuing, seed, steps, P, R):
+def run_one(issuing, seed, steps, P, R, dqn_kwargs=None, reward_offset=0.0):
+    """Train one DQN and grade it exactly every EVAL_EVERY steps. M6 passes other settings."""
     inv = PerishableInventory(issuing=issuing, seed=seed)
-    env = PerishableGymEnv(inventory=inv, reward_scale=REWARD_SCALE, max_days=MAX_DAYS)
-    model = DQN("MlpPolicy", env, seed=seed, device="cpu", verbose=0, **DQN_KWARGS)
+    env = PerishableGymEnv(inventory=inv, reward_scale=REWARD_SCALE, max_days=MAX_DAYS,
+                           reward_offset=reward_offset)
+    kwargs = DQN_KWARGS if dqn_kwargs is None else dqn_kwargs
+    model = DQN("MlpPolicy", env, seed=seed, device="cpu", verbose=0, **kwargs)
     cb = ExactEvalCallback(inv, P, R, EVAL_EVERY)
     t0 = time.time()
     model.learn(total_timesteps=steps, callback=cb)
