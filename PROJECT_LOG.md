@@ -308,3 +308,14 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - Trial merge into `main` (temporary copy): no conflicts, 150 tests pass. No change to `env/` or `dp/`.
 - **Problem:** `.gitignore` on `rey` has leftover merge markers (`<<<<<<< HEAD`, `=======`, `>>>>>>> origin/main`) committed. Git merges it without complaint. Fix before merging (keep the `main` version). Not fixed yet.
 - E7 read from saved results: age-aware vs total-stock Q-learning, final gap 2.55% vs 1.67% (FIFO), 3.64% vs 3.15% (LIFO); the 95% interval of the difference includes 0 in both, so no clear difference at 1M steps.
+
+### 2026-12-11 — Integration of `marcos` (7f23104) and `rey` (71e4c67) into `shouvik`, before merging to `main`
+- **Merged on `shouvik`:** my E5 rerun, Marcos's PR #7 work, Rey's work. Only conflict: `PROJECT_LOG.md` (both sides append); kept both sides, newer E5 numbers over the older ones. 151 tests pass.
+- **Fixed in the merge:** `.gitignore` on `rey` had committed merge markers; restored `main`'s version (checked: `CLAUDE.md`, `.venv/`, `data/raw/` still ignored). Rey was not asked; Rey's branch itself is unchanged.
+- **Installed `psutil`** (pinned in Rey's `requirements.txt`) so `experiments/e5_ql_scaling.py` imports on this machine. It is only used for Windows memory measurement.
+- **Problem (mine):** to check that every module imports, I imported Rey's experiment scripts. They have no `if __name__ == "__main__"` guard, so importing re-ran them and overwrote saved results. Fix: restored every file with `git checkout -- results` and deleted the two stray files (`pilot_epsilon.*`).
+  - **Useful by-product:** the reruns reproduce Rey's saved results on this Mac. Integer arrays (policies, visit counts) are identical; float arrays differ by at most ~1e-12 (absolute) for E3, ~1e-13 (relative) for the stability runs. Only `E2`/`E7` main runs and Marcos's DQN runs were not rerun.
+  - **For Rey:** add a `main` guard to the experiment scripts so importing them does not run them.
+- **E5 combined figure** regenerated with `python -m experiments.e5_analysis` so the exact-method lines use the rerun timings (m=6: 131 s build + 81 s solve). Rey's Q-learning numbers are unchanged. Memory is still measured by different methods on different machines (the figure title says so).
+- **E1 and E8 rerun** on a clean tree to replace the "+uncommitted changes" stamps. Numbers unchanged (only date, git hash and timings differ). `M6_dqn_fixes.json` (Marcos) still carries such a stamp; left alone.
+- **Not done:** `TODO.md` boxes for Rey's R1-R7 are still unticked (Rey's call). The website does not show E3, E7, E6b, the DQN fix, H5 or Rey's E5 yet.
