@@ -326,3 +326,15 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Correction:** the page and our earlier notes said the optimistic step learner ends 2.6% (oldest first) short. The saved value is 2.549%, which rounds to 2.5%. Page fixed; earlier log lines left as written.
 - **Caveats written on the page:** Rey's E5 timings and memory come from a different computer than the exact-method ones, so only the trend is comparable; the DQN's very last figure (0.3% / 0.2%) is flattered because the learning rate reaches 0 (last-third average 0.7% / 0.9%); E7 difference is within luck (95% range includes 0); the DQN beats the rule at m=8 on all 5 learning seeds only under LIFO; DQN results not re-run by a second person.
 - **E3 claim:** top 10 of 121 shelves carry 77%-99% of each learner's gap (mean over 5 seeds, 3 learners x 2 customer types).
+
+### 2026-12-11 — Decisions before the talk (Shouvik, one by one)
+- **Course spreadsheet:** already filled in (per Shouvik). `S8` ticked; Marcos's code was reviewed through PR #5.
+- **Slides:** Shouvik drafts the whole deck; Rey and Marcos then refine their sections. Replaces "each writes a section, Marcos merges". `H7`, `S9`, `M7` annotated.
+- **Freeze:** results frozen Friday night (2026-12-11). `H6` ticked once Rey and Marcos confirm.
+- **Code review Rey → Shouvik:** skipped, by decision. To be stated honestly in the report (Shouvik → Marcos and Marcos → Rey were done).
+- **E7 framing:** honest negative result. The spec's hypothesis (age matters under LIFO) is not supported at 1,000,000 steps; the total-only learner keeps up. Reasons are offered as possibilities, not facts.
+- **DQN at m=3, headline:** quote both, labelled: final checkpoint 0.3% (FIFO) / 0.2% (LIFO), and last-third average 0.7% / 0.9%. The final one is flattered because the learning rate reaches 0.
+- **DQN re-run by a second person:** no. Slide says the DQN results were run by one person, 5 seeds.
+- **Optional E4, E9, E10:** report only, if time. Not before the talk.
+- **Housekeeping done:** ticked `H3`, `R1`-`R7` (work is on `main`, tests pass). Added `if __name__ == "__main__"` guards (body moved into `main()`) to 11 of Rey's scripts: `e2_analysis`, `e2_tuned_analysis`, `e3_discounted_occupancy`, `e3_visitation`, `e5_analysis`, `e7_analysis`, `epsilon_diagnostic`, `mc_stability`, `mc_stability_analysis`, `ql_stability`, `sarsa_stability`. Code otherwise unchanged.
+  - **Checked:** importing each is silent and writes nothing; 151 tests pass; ran all 11 and compared with the saved results: integer arrays identical, floats within 2e-11. This also retrained MC, Q-learning and SARSA stability runs (150-180 s each) on this Mac and reproduced Rey's saved numbers. Re-run files were restored from git afterwards, so `results/` is unchanged.

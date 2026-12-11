@@ -6,132 +6,138 @@ import subprocess
 from env.perishable import PerishableInventory
 from dp.evaluate import stationary_distribution
 
-d = np.load("results/E2_tabular_main.npz")
-algorithms = ["Q-learning", "SARSA", "Monte Carlo"]
 
-results = {}
+def main():
+    d = np.load("results/E2_tabular_main.npz")
+    algorithms = ["Q-learning", "SARSA", "Monte Carlo"]
 
-for issuing in ["FIFO", "LIFO"]:
-    env = PerishableInventory(issuing=issuing, lam=5)
-    P, R = env.model()
+    results = {}
 
-    Q_star = d[f"{issuing}_Q_star"]
-    optimal = d[f"{issuing}_optimal"]
-    mu_star = stationary_distribution(P, optimal)
+    for issuing in ["FIFO", "LIFO"]:
+        env = PerishableInventory(issuing=issuing, lam=5)
+        P, R = env.model()
 
-    idx = np.arange(len(env.states()))
-    maps = []
+        Q_star = d[f"{issuing}_Q_star"]
+        optimal = d[f"{issuing}_optimal"]
+        mu_star = stationary_distribution(P, optimal)
 
-    for name in algorithms:
-        visits_all = []
-        losses_all = []
-        weighted_all = []
-        metrics_all = []
+        idx = np.arange(len(env.states()))
+        maps = []
 
-        for seed in range(5):
-            k = f"{issuing}_{name}_{seed}"
+        for name in algorithms:
+            visits_all = []
+            losses_all = []
+            weighted_all = []
+            metrics_all = []
 
-            policy = d[k+"_policies"][-1]
-            visits = d[k+"_visits"]
-            state_visits = visits.sum(axis=1)
-            frequency = state_visits / state_visits.sum()
+            for seed in range(5):
+                k = f"{issuing}_{name}_{seed}"
 
-            loss = Q_star.max(axis=1) - Q_star[idx, policy]
-            weighted = mu_star * loss
+                policy = d[k+"_policies"][-1]
+                visits = d[k+"_visits"]
+                state_visits = visits.sum(axis=1)
+                frequency = state_visits / state_visits.sum()
 
-            visits_all.append(state_visits)
-            losses_all.append(loss)
-            weighted_all.append(weighted)
+                loss = Q_star.max(axis=1) - Q_star[idx, policy]
+                weighted = mu_star * loss
 
-            metrics_all.append([
-                np.count_nonzero(visits) / visits.size,
-                loss.mean(),
-                frequency @ loss,
-                mu_star @ loss
+                visits_all.append(state_visits)
+                losses_all.append(loss)
+                weighted_all.append(weighted)
+
+                metrics_all.append([
+                    np.count_nonzero(visits) / visits.size,
+                    loss.mean(),
+                    frequency @ loss,
+                    mu_star @ loss
+                ])
+
+            key = f"{issuing}_{name}"
+
+            results[key+"_visits"] = np.asarray(visits_all)
+            results[key+"_loss"] = np.asarray(losses_all)
+            results[key+"_weighted_loss"] = np.asarray(weighted_all)
+            results[key+"_metrics"] = np.asarray(metrics_all)
+
+            maps.append([
+                np.log10(np.mean(visits_all, axis=0)+1),
+                np.mean(losses_all, axis=0),
+                np.mean(weighted_all, axis=0)
             ])
 
-        key = f"{issuing}_{name}"
+        results[issuing+"_mu_star"] = mu_star
 
-        results[key+"_visits"] = np.asarray(visits_all)
-        results[key+"_loss"] = np.asarray(losses_all)
-        results[key+"_weighted_loss"] = np.asarray(weighted_all)
-        results[key+"_metrics"] = np.asarray(metrics_all)
+        fig, axes = plt.subplots(3, 3, figsize=(13, 11),
+                                constrained_layout=True)
 
-        maps.append([
-            np.log10(np.mean(visits_all, axis=0)+1),
-            np.mean(losses_all, axis=0),
-            np.mean(weighted_all, axis=0)
-        ])
+        labels = [
+            "Log10(mean visits + 1)",
+            "Action-value loss",
+            "Optimal-weighted loss"
+        ]
 
-    results[issuing+"_mu_star"] = mu_star
+        for row in range(3):
+            vmax = max(m[row].max() for m in maps)
 
-    fig, axes = plt.subplots(3, 3, figsize=(13, 11),
-                            constrained_layout=True)
+            for col, name in enumerate(algorithms):
+                ax = axes[row, col]
 
-    labels = [
-        "Log10(mean visits + 1)",
-        "Action-value loss",
-        "Optimal-weighted loss"
-    ]
+                im = ax.imshow(
+                    maps[col][row].reshape(11, 11),
+                    origin="lower",
+                    cmap="viridis" if row == 0 else "magma",
+                    vmin=0,
+                    vmax=vmax if vmax > 0 else 1
+                )
 
-    for row in range(3):
-        vmax = max(m[row].max() for m in maps)
+                ax.set_title(name)
+                ax.set_xlabel("Stock with 2 days left")
+                ax.set_ylabel("Stock expiring today")
+                ax.set_xticks(range(0, 11, 2))
+                ax.set_yticks(range(0, 11, 2))
 
-        for col, name in enumerate(algorithms):
-            ax = axes[row, col]
-
-            im = ax.imshow(
-                maps[col][row].reshape(11, 11),
-                origin="lower",
-                cmap="viridis" if row == 0 else "magma",
-                vmin=0,
-                vmax=vmax if vmax > 0 else 1
+            fig.colorbar(
+                im, ax=axes[row, :],
+                label=labels[row]
             )
 
-            ax.set_title(name)
-            ax.set_xlabel("Stock with 2 days left")
-            ax.set_ylabel("Stock expiring today")
-            ax.set_xticks(range(0, 11, 2))
-            ax.set_yticks(range(0, 11, 2))
+        fig.suptitle(f"{issuing}: Visitation and action-value loss")
 
-        fig.colorbar(
-            im, ax=axes[row, :],
-            label=labels[row]
+        fig.savefig(
+            f"results/E3_heatmaps_{issuing}.png",
+            dpi=300
         )
 
-    fig.suptitle(f"{issuing}: Visitation and action-value loss")
+        plt.close(fig)
 
-    fig.savefig(
-        f"results/E3_heatmaps_{issuing}.png",
-        dpi=300
-    )
+        print(issuing, "Heatmaps saved.")
 
-    plt.close(fig)
+    np.savez_compressed("results/E3_visitation.npz", **results)
 
-    print(issuing, "Heatmaps saved.")
+    metadata = {
+        "lambda": 5,
+        "seeds": list(range(5)),
+        "alpha": 0.1,
+        "gamma": 0.99,
+        "training_steps": 1000000,
+        "source": "results/E2_tabular_main.npz",
+        "weighting": "optimal policy stationary distribution",
+        "metrics": [
+            "state_action_coverage",
+            "unweighted_loss",
+            "training_weighted_loss",
+            "optimal_weighted_loss"
+        ],
+        "git_commit": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True
+        ).strip()
+    }
 
-np.savez_compressed("results/E3_visitation.npz", **results)
+    with open("results/E3_visitation.json", "w") as f:
+        json.dump(metadata, f, indent=4)
 
-metadata = {
-    "lambda": 5,
-    "seeds": list(range(5)),
-    "alpha": 0.1,
-    "gamma": 0.99,
-    "training_steps": 1000000,
-    "source": "results/E2_tabular_main.npz",
-    "weighting": "optimal policy stationary distribution",
-    "metrics": [
-        "state_action_coverage",
-        "unweighted_loss",
-        "training_weighted_loss",
-        "optimal_weighted_loss"
-    ],
-    "git_commit": subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], text=True
-    ).strip()
-}
+    print("E3 analysis completed.")
 
-with open("results/E3_visitation.json", "w") as f:
-    json.dump(metadata, f, indent=4)
 
-print("E3 analysis completed.")
+if __name__ == "__main__":
+    main()
