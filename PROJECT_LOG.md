@@ -319,3 +319,10 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **E5 combined figure** regenerated with `python -m experiments.e5_analysis` so the exact-method lines use the rerun timings (m=6: 131 s build + 81 s solve). Rey's Q-learning numbers are unchanged. Memory is still measured by different methods on different machines (the figure title says so).
 - **E1 and E8 rerun** on a clean tree to replace the "+uncommitted changes" stamps. Numbers unchanged (only date, git hash and timings differ). `M6_dqn_fixes.json` (Marcos) still carries such a stamp; left alone.
 - **Not done:** `TODO.md` boxes for Rey's R1-R7 are still unticked (Rey's call). The website does not show E3, E7, E6b, the DQN fix, H5 or Rey's E5 yet.
+
+### 2026-12-11 — Website updated with everything now on `main` (artifact version 1796997826-59b4)
+- **Added:** E5 Q-learning table (Rey), "Two follow-up questions" card (E7 age, E3 where the shortfall sits), "Big shop" card (E6b), the DQN diagnosis and fix, the H5 decision. Board, Q2/Q3/Q4/Q6/Q7, scoreboard (151 checks, 8 experiments) and the "next step" rewritten.
+- **Every number was recomputed from saved results** (`E5_ql_summary.npz`, `E5_dp_scaling.json`, `E3_discounted_occupancy.npz`, `E7_representation_main.npz`, `E6b_dqn_m8.{npz,json}`, `M6_dqn_fixes.json`), not copied from the log.
+- **Correction:** the page and our earlier notes said the optimistic step learner ends 2.6% (oldest first) short. The saved value is 2.549%, which rounds to 2.5%. Page fixed; earlier log lines left as written.
+- **Caveats written on the page:** Rey's E5 timings and memory come from a different computer than the exact-method ones, so only the trend is comparable; the DQN's very last figure (0.3% / 0.2%) is flattered because the learning rate reaches 0 (last-third average 0.7% / 0.9%); E7 difference is within luck (95% range includes 0); the DQN beats the rule at m=8 on all 5 learning seeds only under LIFO; DQN results not re-run by a second person.
+- **E3 claim:** top 10 of 121 shelves carry 77%-99% of each learner's gap (mean over 5 seeds, 3 learners x 2 customer types).
