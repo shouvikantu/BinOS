@@ -16,8 +16,8 @@
   "vi_tol": 1e-10,
   "seeds": "none (exact calculation, no randomness)",
   "avg_reward_means": "average daily training reward (with w and b penalties) in the long run, starting from a uniform state",
-  "date": "2026-12-05",
-  "git": "26797e70adcf193b552e5245bdb04bffe4bc4c24+uncommitted changes",
+  "date": "2026-12-11",
+  "git": "edfcd4126f3ca53783d39b383540e906b33ef99d",
   "table": {
     "FIFO": {
       "optimal_avg_reward": 17.3470202739004,
@@ -26,9 +26,9 @@
       "best_S": 8,
       "gap_percent": 0.0,
       "vi_iterations": 2576,
-      "vi_seconds": 0.04732758301543072,
+      "vi_seconds": 0.04789399995934218,
       "pi_iterations": 5,
-      "pi_seconds": 0.007851375004975125,
+      "pi_seconds": 0.007849208021070808,
       "vi_pi_max_value_difference": 9.830273484112695e-09,
       "business": {
         "optimal": {
@@ -61,9 +61,9 @@
       "best_S": 6,
       "gap_percent": 4.728255545311236,
       "vi_iterations": 2558,
-      "vi_seconds": 0.0480782919912599,
+      "vi_seconds": 0.04736729199066758,
       "pi_iterations": 5,
-      "pi_seconds": 0.006579499982763082,
+      "pi_seconds": 0.006719666998833418,
       "vi_pi_max_value_difference": 9.802988643059507e-09,
       "business": {
         "optimal": {
