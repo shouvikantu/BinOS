@@ -6,7 +6,7 @@ own state and answers reset() and step(action). Our simulator is stateless on pu
 
 - it remembers the current shelf,
 - turns the shelf into a network-friendly observation x / Q in [0, 1]^(m-1),
-- scales the reward down by `reward_scale` (default 50) so Q-values stay near 1,
+- scales the reward: (reward - reward_offset) / reward_scale (defaults 0 and 50),
 - cuts the never-ending task into episodes of `max_days` days.
 
 All demand randomness still comes from the simulator's own generator, so the wrapper adds no
@@ -24,13 +24,18 @@ class PerishableGymEnv(gym.Env):
 
     metadata = {"render_modes": []}
 
-    def __init__(self, inventory=None, reward_scale=50.0, max_days=500, **env_kwargs):
+    def __init__(self, inventory=None, reward_scale=50.0, max_days=500, reward_offset=0.0, **env_kwargs):
         """
         inventory     an existing PerishableInventory; if None, one is built from env_kwargs
                       (m, Q, lam, issuing, seed, ... with the defaults from docs/INTERFACE.md).
         reward_scale  the reward is divided by this. A day earns about 17 at the optimum, and with
                       gamma = 0.99 values reach about 17 * 100 = 1700; dividing by 50 keeps the
                       network's targets around 30 instead.
+        reward_offset subtracted from every reward before scaling (M6). Shifting all rewards by a
+                      constant c shifts every Q(s, a) by c / (1 - gamma), the same for every order,
+                      so the best policy does not change. With c near the average daily reward the
+                      values start near 0, so the network does not first have to learn a level of
+                      about 1700 (the cause of DQN's slow, drifting values in E6a).
         max_days      episode length. The task never ends, so episodes are *truncated*, not
                       terminated: SB3 then still bootstraps from the next state at the cut.
         """
@@ -39,6 +44,7 @@ class PerishableGymEnv(gym.Env):
             raise ValueError("pass either an inventory or env_kwargs, not both")
         self.inv = inventory if inventory is not None else PerishableInventory(**env_kwargs)
         self.reward_scale = float(reward_scale)
+        self.reward_offset = float(reward_offset)
         self.max_days = int(max_days)
 
         m, Q = self.inv.m, self.inv.Q
@@ -87,4 +93,4 @@ class PerishableGymEnv(gym.Env):
         self.day += 1
         terminated = False                        # no terminal state: the shop never closes
         truncated = self.day >= self.max_days     # episode cut for training/logging only
-        return self.observe(next_state), reward / self.reward_scale, terminated, truncated, info
+        return self.observe(next_state), (reward - self.reward_offset) / self.reward_scale, terminated, truncated, info

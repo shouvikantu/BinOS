@@ -286,7 +286,7 @@ footer { padding:64px 0 56px; color:var(--muted); font-size:.92rem; }
         </div>
         <div class="now" role="note">
           <span class="tag" style="flex:none">Right now</span>
-          <p><b>The first learners have been graded.</b> The best of them land within a few percent of the perfect plan on the small shop. Next we bring everyone's work together and try bigger shops.</p>
+          <p><b>The first learners have been graded.</b> The best of them land within a few percent of the perfect plan on the small shop. Next we bring in the last separate piece of work and try bigger shops.</p>
         </div>
       </div>
       <div class="card" aria-label="A shop running by itself">
@@ -298,9 +298,9 @@ footer { padding:64px 0 56px; color:var(--muted); font-size:.92rem; }
       </div>
     </div>
     <div class="score-strip" aria-label="Project scoreboard">
-      <div><div class="n">103</div><div class="l">automated checks passing on the shop, the maths and the rules</div></div>
+      <div><div class="n">136</div><div class="l">automated checks passing on the shop, the maths and the rules</div></div>
       <div><div class="n">5 of 5</div><div class="l">kinds of planner and learner built</div></div>
-      <div><div class="n">5</div><div class="l">experiments with saved results: three exact ones, and two on learning that are not yet merged or double-checked. We only quote numbers we have saved.</div></div>
+      <div><div class="n">5</div><div class="l">experiments with saved results: three exact ones, and two on learning that no second person has re-run yet. We only quote numbers we have saved.</div></div>
     </div>
   </div>
 </section>
@@ -523,12 +523,12 @@ footer { padding:64px 0 56px; color:var(--muted); font-size:.92rem; }
         <tbody>
           <tr><td>2</td><td>11</td><td>under 0.1 s</td><td>under 0.1 MB</td><td>0.01 MB</td></tr>
           <tr><td>3</td><td>121</td><td>0.1 s</td><td>0.2 MB</td><td>1.3 MB</td></tr>
-          <tr><td>4</td><td>1,331</td><td>1.0 s</td><td>3 MB</td><td>156 MB</td></tr>
-          <tr><td>5</td><td>14,641</td><td>12.7 s</td><td>41 MB</td><td>18.9 GB</td></tr>
-          <tr><td>6</td><td>161,051</td><td>155 s (2.6 min)</td><td>508 MB</td><td>2.3 TB</td></tr>
+          <tr><td>4</td><td>1,331</td><td>1.2 s</td><td>3 MB</td><td>156 MB</td></tr>
+          <tr><td>5</td><td>14,641</td><td>15 s</td><td>41 MB</td><td>18.9 GB</td></tr>
+          <tr><td>6</td><td>161,051</td><td>212 s (3.5 min)</td><td>508 MB</td><td>2.3 TB</td></tr>
         </tbody></table></div>
-      <p style="margin-top:12px"><b>What it means.</b> Each extra day of shelf life multiplies the number of different shelves by 11, and time and memory grow with it. Storing only the outcomes that can actually happen (the "smart" column) is what makes 6 days possible at all: as a plain table it would need 2.3 terabytes. Even so, at 6 days the computer used about 2 GB at its peak, around four times the rulebook itself, mostly while building it.</p>
-      <p class="small muted" style="margin-top:8px">A guess, not a measurement: 7 days would mean about 1.8 million shelves, roughly 15 minutes per solve and more than 20 GB of memory, so that is probably where an ordinary laptop stops. This is why we also need learners that do not need the full rulebook. The practising learners\' own run time and memory (Rey) are not measured yet. Source: our saved results file for experiment E5.</p>
+      <p style="margin-top:12px"><b>What it means.</b> Each extra day of shelf life multiplies the number of different shelves by 11, and time and memory grow with it. Storing only the outcomes that can actually happen (the "smart" column) is what makes 6 days possible at all: as a plain table it would need 2.3 terabytes. Even so, at 6 days the computer used about 1.5 GB at its peak, around three times the rulebook itself, mostly while building it.</p>
+      <p class="small muted" style="margin-top:8px">A guess, not a measurement: 7 days would mean about 1.8 million shelves, roughly 40 minutes of work and perhaps 17 GB of memory, close to the limit of our 24 GB laptop. 8 days would be about 11 times more again and would not fit. This is why we also need learners that do not need the full rulebook. The practising learners' own run time and memory (Rey) are not measured yet. Source: our saved results file for experiment E5.</p>
     </div>
     <div class="card" id="learning-result" style="margin-bottom:26px">
       <h3 style="margin-bottom:6px">First learning results: who gets closest to perfect?</h3>
@@ -547,7 +547,7 @@ footer { padding:64px 0 56px; color:var(--muted); font-size:.92rem; }
         </tbody></table></div>
       <p style="margin-top:12px"><b>What it means.</b> No learner beats the simple rule when customers take the oldest loaf, because the rule is already perfect there. With freshest-first customers, the optimistic learner (3.6%) and the deep brain (4.3%) come out slightly ahead of the rule (4.5%), a small margin. How big a step a learner takes when it corrects itself matters a lot: it turns the story learner from hopeless into respectable, yet it makes the optimistic learner worse.</p>
       <p style="margin-top:8px"><b>A problem we found.</b> The deep brain gets close very quickly, then wobbles instead of settling. At its best moments it was within about 1.2% of perfect, but it did not stay there. We do not yet know why.</p>
-      <p class="small muted" style="margin-top:8px">Not a fair race: the three table-based learners practised for 1,000,000 days and the deep brain for 300,000. The step size is the only setting varied here; a third choice, a very small fixed step, was also tried and is not shown. These results are on Rey's and Marcos's own copies of the project, not yet merged or re-run by a second person. Sources: saved results for experiments E2 and E6a.</p>
+      <p class="small muted" style="margin-top:8px">Not a fair race: the three table-based learners practised for 1,000,000 days and the deep brain for 300,000. The step size is the only setting varied here; a third choice, a very small fixed step, was also tried and is not shown. No second person has re-run these yet. The deep brain's results are in the main project; the other learners' are still on Rey's own copy. Sources: saved results for experiments E2 and E6a.</p>
     </div>
     <div class="card" id="real-data" style="margin-bottom:26px">
       <h3 style="margin-bottom:6px">Do real bread customers behave like our shop?</h3>
@@ -591,8 +591,8 @@ var S = window.Shop, NA = S.NA;
 
 /* ============ editable content: update these as the project moves ============ */
 var STATUS_NEXT = {
-  title: 'Bring everyone\'s work into one project',
-  body: 'All three of us now have working results, but on separate copies. We merge them, check each other\'s code, and log what was decided. Then come the two open questions: does knowing the age of the bread help, and can the deep brain handle a shop where bread lasts 8 days?',
+  title: 'Bring the last piece into the project',
+  body: 'Marcos\'s work is now in the main project; Rey\'s is still on a separate copy. We merge it, check each other\'s code, and log what was decided. Then come the two open questions: does knowing the age of the bread help, and can the deep brain handle a shop where bread lasts 8 days?',
   owner: 'Everyone'
 };
 var STATUS = [
@@ -600,14 +600,14 @@ var STATUS = [
   { col: 'done', title: 'Built the pretend shop', owner: 'Shouvik', body: 'A program that plays out one shop day: delivery, customers, selling, the bin, ageing and money. It handles customers who take the oldest loaf and customers who dig for the freshest. It can also list the exact odds of every outcome.' },
   { col: 'done', title: 'Built the referee', owner: 'Shouvik', body: 'The planner that works out the perfect ordering plan for every shelf, plus tools that grade any other plan exactly: its long-run score, profit, waste and how many customers it serves. Two different methods agree on the answer.' },
   { col: 'done', title: 'Found the best simple rule', owner: 'Shouvik', body: 'The best "top the shelf up to N loaves" rule, found by trying every N. This is the fair comparison, because it is what a real shop would use.' },
-  { col: 'done', title: 'Proved the tools work', owner: 'Shouvik', body: '103 automated checks, including days worked out by hand, 100,000 random days compared with the exact odds, and exact scores compared with simulated shop years. We also broke the code on purpose 18 times to make sure the checks notice. Three slipped through at first, so we added checks for them.' },
-  { col: 'done', title: 'Third result: when does the maths break?', owner: 'Shouvik', body: 'Saved and reproducible. Every extra day of shelf life makes the problem about 11 times bigger. The exact method copes up to 6 days (a few minutes and 2 GB), and 7 days would very likely run out of memory. Details below.' },
+  { col: 'done', title: 'Proved the tools work', owner: 'Shouvik', body: '136 automated checks, including days worked out by hand, 100,000 random days compared with the exact odds, and exact scores compared with simulated shop years. We also broke the code on purpose 18 times to make sure the checks notice. Three slipped through at first, so we added checks for them.' },
+  { col: 'done', title: 'Third result: when does the maths break?', owner: 'Shouvik', body: 'Saved and reproducible. Every extra day of shelf life makes the problem about 11 times bigger. The exact method copes up to 6 days (a few minutes and 1.5 GB). 7 days would be near the limit of our laptop, and 8 would not fit. Details below.' },
   { col: 'done', title: 'Second result: waste versus profit', owner: 'Shouvik', body: 'Saved and reproducible. Up to a point, cutting waste is free: with freshest-first customers we can cut binned bread by more than half without losing profit. The price shows up as customers turned away. Details below.' },
   { col: 'done', title: 'First result: the perfect plan', owner: 'Shouvik', body: 'Saved and reproducible. With customers who take the oldest loaf, the simple rule is as good as perfect. With customers who dig for the freshest, it loses about 5%. Details below.' },
   { col: 'done', title: 'First learning results', owner: 'Rey', body: 'The three practising learners ran on the real shop, five repeats each, graded exactly against the perfect plan. The optimistic step learner came closest. Not merged into the main project yet. Details below.' },
-  { col: 'done', title: 'Deep brain on the small shop', owner: 'Marcos', body: 'The neural-network learner got within about 4% of perfect on average, but kept wobbling instead of settling. Not merged yet. Details below.' },
+  { col: 'done', title: 'Deep brain on the small shop', owner: 'Marcos', body: 'The neural-network learner got within about 4% of perfect on average, but kept wobbling instead of settling. Details below.' },
   { col: 'done', title: 'Checked against real bread sales', owner: 'Marcos', body: 'Real sales swing more than our shop assumes and depend on the day of the week. Whether to change our assumption is still open. Details below.' },
-  { col: 'now', title: 'Prepare the talk', owner: 'Shouvik', body: 'Fill in the course paperwork and start the slides on the problem, the perfect plan and the two results about simple rules and waste. Marcos\'s code is now ready to be checked.' },
+  { col: 'now', title: 'Prepare the talk', owner: 'Shouvik', body: 'Fill in the course paperwork and start the slides on the problem, the perfect plan and the two results about simple rules and waste. Marcos\'s code has been checked and merged.' },
   { col: 'next', title: 'Right where it matters?', owner: 'Rey', body: 'Weigh each learner\'s mistakes by how often that shelf really comes up, and map which shelves were practised most.' },
   { col: 'next', title: 'Does bread age matter?', owner: 'Rey', body: 'Train one learner that sees how old each loaf is and one that sees only the total, for both kinds of customer.' },
   { col: 'next', title: 'Where do practising learners break?', owner: 'Rey', body: 'Measure how long the score-card learner needs as bread lasts longer, to put beside the limit of exact maths.' },
@@ -647,7 +647,7 @@ var QUESTIONS = [
   { k: 'Q3', q: 'Do they get it right where it matters?', a: ['<b>Why it matters:</b> a learner can look bad on shelves that almost never occur and still run a great shop.', '<b>What we do:</b> weigh each mistake by how often that shelf really comes up, and draw a map of which shelves were practised most.'] },
   { k: 'Q4', q: 'Does the computer need to know how old each loaf is?', a: ['<b>Why it matters:</b> it tests whether "total loaves on the shelf" is enough information, or whether age carries extra meaning. A shelf with 5 loaves that all expire today is very different from 5 that expire tomorrow.', '<b>What we do:</b> train one learner that sees ages and one that sees only the total, then compare, for both kinds of customer.'] },
   { k: 'Q5', q: 'How much waste can we cut, and what does it cost in profit?', a: ['<b>Why it matters:</b> cutting waste is the real-world goal, but nobody wants a shop that wastes nothing and earns nothing.', '<b>What we found (saved result):</b> with customers who take the oldest loaf there is nothing to cut, because waste is already under 1%. With customers who dig for the freshest, we can cut binned bread from 4.9% to 2.1% of ordered loaves and profit even rises slightly. Pushing waste down to 1.0% costs about 1.5% of profit and leaves 14% of customers unserved. Real profit is always measured with the same money-only definition.'] },
-  { k: 'Q6', q: 'What happens when the shop gets bigger?', a: ['<b>Why it matters:</b> longer shelf life means vastly more possible shelves. Our exact methods and tables will hit a wall, and we want to see exactly where.', '<b>What we found (saved result, exact method only):</b> each extra day of shelf life makes the problem about 11 times bigger. At 6 days the perfect plan still works out in about 2.5 minutes, but a 7-day shop would very likely need more memory than a laptop has. <b>Still to do:</b> the same measurement for the practising learners, then the deep-brain learner (tried only on the small shop so far) on the bigger shops, compared with the simple rule where no perfect answer exists.'] },
+  { k: 'Q6', q: 'What happens when the shop gets bigger?', a: ['<b>Why it matters:</b> longer shelf life means vastly more possible shelves. Our exact methods and tables will hit a wall, and we want to see exactly where.', '<b>What we found (saved result, exact method only):</b> each extra day of shelf life makes the problem about 11 times bigger. At 6 days the perfect plan still works out in about 3.5 minutes, but a 7-day shop would be near the limit of our laptop and an 8-day shop would not fit. <b>Still to do:</b> the same measurement for the practising learners, then the deep-brain learner (tried only on the small shop so far) on the bigger shops, compared with the simple rule where no perfect answer exists.'] },
   { k: 'Q7', q: 'Do real customers behave like our assumption?', a: ['<b>Why it matters:</b> our shop assumes customers arrive randomly at about 5 a day. Real sales have quirks, and recorded sales undercount demand on days the shelf ran empty.', '<b>What we found (one product, one store):</b> the average is close (5.8 a day against our 5), but real sales swing more and depend on the weekday. The data cannot show how many customers found an empty shelf.'] }
 ];
 var TEAM = [

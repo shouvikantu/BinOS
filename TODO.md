@@ -8,7 +8,7 @@ Tick a box when it is done AND pushed to `main` with tests passing.
 - [x] **H2** `step()` + all tests pass, pushed (Shouvik → Rey, Marcos). 32/32 tests pass; ticked when `shouvik` is merged to `main`
 - [ ] **H3** Shared plotting style `make_figures.py` (Rey → all)
 - [x] **H4** `evaluate.py` (V*, Q*, mu*, policy eval, accounting profit, best order-up-to) (Shouvik → Rey, Marcos). 81/81 tests pass; ticked when `shouvik` is merged to `main`
-- [ ] **H5** Lambda decision — keep 5 or fitted (Marcos → all)
+- [x] **H5** Lambda decision — keep 5 or fitted (Marcos → all) (decided 2026-12-07: keep lam = 5)
 - [ ] **H6** Results frozen: every `results/*.npz` + final figure pushed (all)
 - [ ] **H7** Slide sections sent to Marcos (Shouvik, Rey)
 - [ ] **H8** Timed rehearsal (all)
@@ -55,12 +55,12 @@ Start without waiting: test agents on a toy env (3 states, 2 actions, known answ
 
 ## Marcos (C) — Data & deep RL
 Start without waiting: SB3 install, DQN smoke test, data work. The wrapper starts after H2.
-- [x] **M1** Install SB3 (see `requirements.txt`); DQN smoke test on CartPole; download Favorita files (done on `marcos`, 2026-12-05; not yet on `main`)
-- [ ] **M2** Demand fit: one store, one perishable item; Poisson vs over-dispersion; note censored demand. **Hard stop at 2 hours.** Recommendation = **H5**
-- [x] **M3** `env/gym_wrapper.py`: observation x/Q, `Discrete(Q+1)`, reward scaled by ~1/50 (done on `marcos`, 2026-12-05; not yet on `main`)
-- [x] **M4** **E6a**: DQN at m = 3 vs V* (done on `marcos`, 2026-12-05; DQN oscillates, see log; not yet on `main`)
-- [ ] **M5** **E6b**: DQN at m = 8 vs best order-up-to, common random numbers
-- [ ] **M6** Diagnose one DQN failure in depth (what broke, how found, what fixed); review Rey's code
+- [x] **M1** Install SB3 (see `requirements.txt`); DQN smoke test on CartPole; download Favorita files (on `main` via PR #5, 2026-12-07)
+- [x] **M2** Demand fit: one store, one perishable item; Poisson vs over-dispersion; note censored demand. **Hard stop at 2 hours.** Recommendation = **H5** (done; H5 decided 2026-12-07: keep lam = 5)
+- [x] **M3** `env/gym_wrapper.py`: observation x/Q, `Discrete(Q+1)`, reward scaled by ~1/50 (on `main` via PR #5, 2026-12-07)
+- [x] **M4** **E6a**: DQN at m = 3 vs V* (on `main` via PR #5, 2026-12-07; DQN oscillates, see log)
+- [x] **M5** **E6b**: DQN at m = 8 vs best order-up-to, common random numbers (on `marcos`, 2026-12-07; LIFO DQN +1.1% over rule, FIFO slightly below)
+- [x] **M6** Diagnose one DQN failure in depth (what broke, how found, what fixed); review Rey's code (DQN diagnosis done 2026-12-07, see log; Rey's code reviewed 2026-12-07, findings in log)
 - [ ] **M7** Slides: scaling up, what failed, takeaways; **merge the deck**
 - [ ] **M8** Rehearsal
 - [ ] Report: data, DQN, E5/E6, Q&A answers
@@ -68,9 +68,9 @@ Start without waiting: SB3 install, DQN smoke test, data work. The wrapper start
 - [ ] If behind: drop E6b; present E6a plus the documented failure
 
 ## Everyone
-- [ ] After the H2 merge: Rey and Marcos pull `main` into their branches and run `.venv/bin/python -m pytest env/test_env.py`
-- [ ] Marcos: keep raw Kaggle downloads in `data/raw/` (git-ignored), commit only the small fitted-demand file
-- [ ] Code review before results are frozen: Shouvik → Marcos, Rey → Shouvik, Marcos → Rey
+- [x] After the H2 merge: Rey and Marcos pull `main` into their branches and run `.venv/bin/python -m pytest env/test_env.py` (Marcos: done)
+- [x] Marcos: keep raw Kaggle downloads in `data/raw/` (git-ignored), commit only the small fitted-demand file
+- [ ] Code review before results are frozen: Shouvik → Marcos, Rey → Shouvik, Marcos → Rey (Marcos → Rey done 2026-12-07)
 - [ ] Check-ins: after kickoff, after H4 and H5, before the results freeze
 - [ ] Keep the explainer site (`site/`) up to date as work moves: edit the status lists at the top of `site/index.html`, then republish
 - [ ] Slides, then rehearsal

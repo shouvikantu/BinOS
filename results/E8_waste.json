@@ -27,8 +27,8 @@
   "fill_rate_means": "share of customers served",
   "reference_note": "reference = plan solved with w=0 and b=0 (no penalties); scored with the same accounting profit",
   "training_reward_note": "training_reward includes each run's own w; never compare it across w",
-  "date": "2026-12-05",
-  "git": "7dfba212f6e97bfc3d4867f871df43d5dde36baa+uncommitted changes",
+  "date": "2026-12-11",
+  "git": "d8e9a2950818342c08d1b22c5974d23fedcd96dd",
   "table": {
     "FIFO": [
       {

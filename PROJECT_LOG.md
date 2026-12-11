@@ -58,7 +58,7 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Small bias: the "sold on every open day" filter removes all zero-sales days.** It keeps only items that never had a zero day, so the fitted series (226 days) has no zeros by construction. The picked item is likely steadier and higher-selling than a typical perishable item.
 - **Missing row = 0 sales only on days the store was open** (store sold any perishable that day). Why: dates like Jan 1 are closures, not zero demand.
 - **Picked: store 51, item 153398** (91 pairs passed the filters).
-- **H5 not decided yet** (Marcos decides Tue 8). Options in Results below.
+- **H5 decided 2026-12-07: keep lam = 5** (see the H5 entry below).
 
 ### 2026-12-05 — S4/S5: exact methods, simple rule, E1 (`dp/`, `baselines/`, `experiments/e1_dp.py`, `plots/e1_heatmaps.py`)
 - **Value iteration and policy iteration written from scratch** (NumPy + scipy sparse for the `P` matrices). Policy evaluation solves the linear system `(I - gamma P_pi) V = R_pi` with scipy's sparse solver instead of looping. Why: exact (no simulation noise) and fast; this is the standard way to evaluate a policy and still our own code for the algorithms.
@@ -91,7 +91,7 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Published as a new version of the same private Artifact** (link unchanged).
 
 ### 2026-12-05 — M4 / E6a: DQN at m=3 vs V* (`experiments/e6a_dqn_m3.py`, `plots/e6a_convergence.py`) — Marcos
-- **Run at lam=5 (current default).** H5 is still open; a rerun takes about 9 min if lam changes.
+- **Run at lam=5.** Confirmed by H5 (2026-12-07), so no rerun needed.
 - **Graded exactly, not by simulation:** every 10k steps, the greedy action in all 121 states -> `policy_value` (exact V^pi) and long-run average daily reward. Metric: gap = (mean V* - mean V^pi) / mean V*, uniform start (same as `best_base_stock`).
 - **DQN settings (our choice; spec fixes none):** 300k steps, lr 5e-4, buffer 100k, learning_starts 5k, batch 64, train_freq 4, target update every 1k steps, epsilon 1 -> 0.05 over the first 60k steps, net [64, 64], gamma 0.99, reward / 50, 500-day truncated episodes. Seeds 0..4, FIFO and LIFO.
 - **Sanity check in the script:** E1's saved V* equals the exact value of E1's optimal policy under today's model.
@@ -123,6 +123,30 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **E2 percentages were computed by us** from `E2_tabular_main`, `QL_stability`, `SARSA_stability`, `MC_stability` `.npz` on `origin/rey`: final `gaps` (mean over 5 seeds) divided by mean `V_star`, the same definition as E6a's `gap_pct`. Rey's files do not store the percentages.
 - **Correction to the 2026-12-06 spoken status:** a decaying step size does not help every learner. It helps Monte Carlo and SARSA but makes Q-learning worse (2.6%/3.6% fixed 0.1 vs 8.1%/6.9% decaying, oldest/freshest first).
 - All numbers typed by hand into the page; re-check after any rerun.
+
+### 2026-12-07 — E5 rerun on merged `main` (9f1e2d7), website updated
+- **Why:** the merged `env/perishable.py` computes state indices instead of storing them, which changes model build time and memory. Env tests first (full suite, 136 pass). `results/E5_*` replaced; the file now has a clean git hash.
+- **Model entries and sparse size are identical.** Changed: build at m=6 75 s -> 131 s (1.75x; 1.4x at m=5), solve time about the same, peak memory 1,976 -> 1,512 MB (no stored state list).
+- **Correction:** we had said m=7 would likely stop for lack of memory (guess: over 20 GB peak). With the lower peak the guess is ~17 GB on a 24 GB machine: near the limit, not clearly over. The wall is between m=7 and m=8. Still a guess.
+- **Website:** E5 table and text updated, checks 136, Marcos's work shown as merged, Rey's as still separate.
+
+### 2026-12-07 — M6: fix for DQN oscillation = reward offset + learning-rate decay (`experiments/m6_dqn_fixes.py`, `plots/m6_fixes.py`) — Marcos
+- **Wrapper gets `reward_offset` (default 0, so nothing changes for others):** reward fed to DQN = (r - c) / 50. Shifting every reward by c shifts every Q(s, a) by c/(1-gamma), the same for all orders, so the optimal policy is unchanged. c = the best order-up-to rule's average daily reward (17.35 FIFO, 13.71 LIFO at m=3). +1 wrapper test.
+- **`experiments/e6a_dqn_m3.run_one` takes optional DQN settings and offset;** defaults unchanged (E6a quick run gives the same numbers as before).
+- **Tested at m=3, same 5 seeds × FIFO/LIFO × 300k steps as E6a, graded exactly:** offset alone, lr decay alone (linear 5e-4 -> 0), both. Baseline = the saved E6a runs.
+- **Chosen for M5: both.** Best final gap and the steadiest curve (see Results).
+
+### 2026-12-07 — M5 / E6b: DQN at m=8 vs best order-up-to (`experiments/e6b_dqn_m8.py`, `plots/e6b_dqn_m8.py`) — Marcos
+- **No V* at m=8 (1.9e7 states), so judged by simulation with common random numbers:** every policy starts from an empty shelf, so the generator draws only demand; same 20 × 1000-day demand sequences (eval seeds 1000..1019) for every policy; differences are paired per seed.
+- **Nothing is chosen on the eval seeds:** best S by grid search 0..40 on tuning seeds 2000..2019 (average daily reward); DQN checkpoint kept by simulated reward on seeds 2000..2004 every 25k steps. Both "final" and "best checkpoint" are reported.
+- **Order-up-to rule computed from the shelf** (`clip(S - sum(x), 0, Q)`), since `baselines.order_up_to_policy` needs the full state list.
+- **DQN settings = E6a's + M6's fix:** reward offset (c = best rule's tuning reward: 17.60 FIFO, 16.61 LIFO) and lr 5e-4 -> 0; 500k steps (spec 200k-500k); 5 seeds; lam=5.
+
+### 2026-12-07 — H5: keep lam = 5 (Poisson) — team decision, reported by Marcos
+- **Decision:** the environment keeps Poisson demand with lam = 5. The Favorita fit (lam = 5.83, var/mean 1.75) is reported as a reality check, not used in the model.
+- **Why:** the pilot table, E1, E5, E6a, E6b, E8 and everyone's code use lam = 5; the spec says nothing else depends on it; switching to 5.83 or a negative binomial would mean reruns and a change to shared `env/` code.
+- **What the fit is used for:** the talk and report (real demand about 17% higher and 1.75x as variable), the prepared Q&A ("Why Poisson?", "Doesn't sales data understate demand?"), and optional E10 (lam 3..8).
+- **Consequence:** no reruns. All results so far stand.
 
 ## Problems and fixes
 ### 2026-12-05 — Tests did not catch a missing demand tail in `model()`
@@ -173,6 +197,28 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - `__init__` stored every state tuple and a dict of their indices. Measured before the fix: m=6 0.16 s / 26 MB, m=7 1.8 s / 356 MB (tracemalloc peak). m=8 not run: about 11x more again (roughly 20-35 s and 4-5 GB). That blocks E6b.
 - Fix: see Decisions (index computed, not stored). After: building the env at m=7 or m=8 takes under 1 ms and about 2 kB.
 
+### 2026-12-07 — M6 diagnosis: why DQN oscillated at m=3 (E6a) — Marcos
+- **How found:** compared DQN's Q-values with the exact Q* (E1) every 20k steps (one run per issuing rule, seed 0, 200k steps).
+- **Cause 1, tiny action gaps:** in Q*, best minus second-best order has median 0.48 (FIFO) and 4.24 (LIFO), on values of ~1700 (0.03% and 0.3%). For ~100% of the optimal policy's visits the gap is under 1.
+- **Cause 2, value level still drifting:** DQN's overall Q error fell from ~1455 to ~40 over 200k steps (values learned up from 0 toward ~1700 through gamma=0.99 bootstrapping). Each target update moves all Q-values.
+- **Together:** the within-state error that decides the ranking stayed at ~3-8, larger than the true gap in 100% of FIFO states and 80-100% of LIFO states. The greedy order was set by noise; it matched Q*'s best order in only 7-76% of states (FIFO).
+- **Fixes, one per cause:** reward offset (values start near 0; removes cause 2) and learning-rate decay (shrinks the noise; helps with cause 1).
+- **Result:** offset + lr decay cuts the final gap from 3.76% to 0.35% (FIFO) and 4.27% to 0.22% (LIFO); churn falls from 76% to 38% and 33% to 16%. Each fix alone helps less (Results).
+- **Not fully fixed:** churn is still 16-38%: near-tied orders keep flipping, but they now cost little. LR decay alone looks good only at the very end (the rate reaches 0 and freezes the net); its last-100k average stays ~1.9%.
+
+### 2026-12-07 — E6b: notes on the m=8 result (Marcos)
+- **FIFO: DQN does not beat the rule** (final -0.06 reward/day, CI ±0.02; best checkpoint -0.02 ± 0.01). Expected: at m=3 FIFO the rule is optimal, and an 8-day shelf life wastes nothing under either policy.
+- **LIFO: DQN beats the rule on every seed** (+0.19 reward/day, ±0.04, about +1.1%). The learning curve is still rising at 500k steps, so more training might add more (not tested).
+- **Reward vs profit differ:** under LIFO, DQN's training reward is higher, but its accounting profit is slightly lower (17.64 vs 17.69). It sells more (fill 96.1% vs 94.9%) and wastes less (0.59% vs 0.81%), which the w and b penalties reward but plain profit does not. Report both.
+- **Figure caveat:** the dashed rule line in the learning curves is the rule's reward on tuning seeds 2000..2019, while DQN's curve uses 2000..2004 (labelled).
+
+### 2026-12-07 — M6 code review: Marcos → Rey (`origin/rey` at 71e4c67) — Marcos
+- **Scope (about 30 min, spec):** `agents/` (MC, SARSA, Q-learning, base, observations), `tests/test_agents.py`, `experiments/e2_tabular.py`, `experiments/e7_representation.py`, the E5 memory helper. Read-only; nothing changed on `rey`.
+- **Checks run:** Rey's 150 tests pass on his branch (Marcos's venv). His branch merges into `main` with no conflicts.
+- **Must fix before merging to `main`:** `.gitignore` has committed merge-conflict markers (lines 1-7 and 23). All rules still apply (checked: `data/raw/` and `*.zip` are ignored), but the markers would be merged into `main` as-is.
+- **Correct, no change needed:** Q-learning (max target) and SARSA (next-action target) updates; every-visit MC with 500-day episodes, update on the first 300 steps, exploring starts with a uniform first action; E2 grades every checkpoint exactly with `policy_value`; E7 lifts the total-stock policy to full states as INTERFACE §4 says and reuses E2's seeds and steps (asserted).
+- **Suggestions (not bugs):** (1) Q starts at 0 while true values are ~1700; the website's JS demo stalled 6% below optimal for that reason, so an optimistic start may help Q-learning (cheap to test). (2) Unvisited states get order 0 in graded policies (argmax of zeros); fine, but worth one line in the report since E2 averages V over all states. (3) `psutil` is imported at top level and pinned (`psutil==7.2.2`) but only used on Windows; the team keeps requirements unpinned. (4) E5 memory: `peak_wset` (Windows) vs `ru_maxrss` (Shouvik's Mac) are not the same measure; say so if both go on one plot. (5) Files start with a UTF-8 byte-order mark; harmless.
+
 ## Results
 - Only numbers saved in `results/` (with settings) go here.
 - **E1 (exact, saved in `results/E1_dp.npz` and `.json`; gamma 0.99, m=3, Q=10, lam=5, p=10, c=6, h=0.5, w=5, b=3, d_max=30, no randomness).** Average daily training reward in the long run from a uniform start:
@@ -213,16 +259,16 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
   | m | shelf situations | model entries | build (s) | value iteration (s) | sparse model (MB) | full table would be | peak memory (MB) |
   |---|---|---|---|---|---|---|---|
   | 2 | 11 | 726 | 0.01 | 0.02 | 0.0 | 0.01 MB | 100 |
-  | 3 | 121 | 14,641 | 0.05 | 0.05 | 0.2 | 1.3 MB | 101 |
-  | 4 | 1,331 | 232,254 | 0.55 | 0.45 | 3.0 | 156 MB | 111 |
-  | 5 | 14,641 | 3,219,986 | 6.5 | 6.2 | 40.6 | 18.9 GB | 245 |
-  | 6 | 161,051 | 40,545,626 | 75.2 | 80.1 | 507.8 | 2.3 TB | 1,976 |
+  | 3 | 121 | 14,641 | 0.06 | 0.05 | 0.2 | 1.3 MB | 101 |
+  | 4 | 1,331 | 232,254 | 0.75 | 0.46 | 3.0 | 156 MB | 109 |
+  | 5 | 14,641 | 3,219,986 | 9.2 | 5.8 | 40.6 | 18.9 GB | 240 |
+  | 6 | 161,051 | 40,545,626 | 131.2 | 80.9 | 507.8 | 2.3 TB | 1,512 |
 
   What it shows:
   - **Everything grows about 11x per extra day of shelf life** (shelf situations = 11^(m-1)). Value iteration always needs ~2,578 sweeps (set by gamma and the tolerance, not by m), so time grows with the number of entries.
   - **Sparse matrices are what keep m=6 possible:** the full table would be 2.3 TB, the sparse one is 0.5 GB.
-  - **At m=6 the process peaks at ~2 GB, about 4x the sparse model.** The extra is the Python lists used while building the model. Building takes as long as solving.
-  - **m=6 still runs on this laptop (about 2.5 minutes in total).** Extrapolating by 11x (NOT measured): m=7 would be ~1.8 million situations, ~15 min per solve and several GB for the model, with a peak likely above 20 GB, so it would likely stop here for lack of memory.
+  - **At m=6 the process peaks at ~1.5 GB, about 3x the sparse model.** The extra is the Python lists used while building. Building (131 s) now takes longer than solving (81 s).
+  - **m=6 runs on this 24 GB laptop in about 3.5 minutes.** Extrapolating by 11x (NOT measured): m=7 would be ~1.8 million situations, ~40 minutes (build + solve), ~5.6 GB for the model and a peak near 17 GB, close to this laptop's limit; m=8 would not fit.
   - **Caveats:** one run per m on a laptop that was also doing other things, so small times (m<=3) are rough. Peak memory includes ~100 MB of Python and libraries. Q-learning part (Rey) is not included.
 - **Caveat:** `E1_dp.json` and `E8_waste.json` record `git: ...+uncommitted changes` when run before committing. Re-run both (`python -m experiments.e1_dp`, `python -m experiments.e8_waste`) after committing to stamp the real hash.
 - **E6a DQN at m=3** (`results/E6a_dqn_m3.{npz,json}`, figure `results/E6a_convergence.png`): 300k steps, 5 seeds, lam=5.
@@ -232,3 +278,44 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
   | LIFO | 4.27% (2.14-5.65) | 1.15% | 4.50% | 13.77 | 14.39 |
   - LIFO: after the first 60k steps, 56% of checkpoints beat the best order-up-to rule; the final policies are on average level with it (4.27% vs 4.50%).
   - FIFO: no checkpoint after 60k steps matches the rule (which is optimal here).
+- **M6 DQN fixes at m=3** (`results/M6_dqn_fixes.{npz,json}`, figure `results/M6_dqn_fixes.png`): 5 seeds, 300k steps, lam=5; gap = % of mean V*. Churn = share of states whose greedy order changes between checkpoints 10k steps apart (after 60k).
+
+  | Customers | Setting | Final gap | Mean gap, last 100k steps | Churn |
+  |---|---|---|---|---|
+  | FIFO | baseline (E6a) | 3.76% | 5.04% | 76% |
+  | FIFO | reward offset | 1.00% | 1.40% | 51% |
+  | FIFO | lr decay | 0.37% | 1.90% | 60% |
+  | FIFO | offset + lr decay | **0.35%** | **0.66%** | **38%** |
+  | LIFO | baseline (E6a) | 4.27% | 4.62% | 33% |
+  | LIFO | reward offset | 1.79% | 1.88% | 24% |
+  | LIFO | lr decay | 0.23% | 1.90% | 23% |
+  | LIFO | offset + lr decay | **0.22%** | **0.86%** | **16%** |
+
+  - LIFO: with both fixes all 5 seeds end far better than the best order-up-to rule (0.22% vs 4.50% gap).
+  - FIFO: the rule is optimal; DQN ends 0.35% below it.
+- **E6b DQN at m=8** (`results/E6b_dqn_m8.{npz,json}`, figure `results/E6b_dqn_m8.png`): 500k steps, 5 learning seeds, 20 × 1000 days on eval seeds 1000..1019, empty-shelf start, lam=5.
+
+  | Customers | Policy | Reward/day | Profit/day | Waste rate | Fill rate | DQN − rule, reward (95% CI) |
+  |---|---|---|---|---|---|---|
+  | FIFO | best rule (S=9) | 17.65 | 17.80 | 0.00% | 98.9% | |
+  | FIFO | DQN final | 17.59 | 17.92 | 0.00% | 97.8% | −0.059 ± 0.023 |
+  | FIFO | DQN best checkpoint | 17.63 | 17.88 | 0.00% | 98.4% | −0.017 ± 0.015 |
+  | LIFO | best rule (S=7) | 16.72 | 17.69 | 0.81% | 94.9% | |
+  | LIFO | DQN final | 16.91 | 17.64 | 0.59% | 96.1% | +0.187 ± 0.043 |
+  | LIFO | DQN best checkpoint | 16.92 | 17.67 | 0.56% | 95.9% | +0.192 ± 0.049 |
+
+### 2026-12-07 — Check of `origin/rey` (016a3b1), not merged yet
+- Trial merge into `main` (temporary copy): no conflicts, 150 tests pass. No change to `env/` or `dp/`.
+- **Problem:** `.gitignore` on `rey` has leftover merge markers (`<<<<<<< HEAD`, `=======`, `>>>>>>> origin/main`) committed. Git merges it without complaint. Fix before merging (keep the `main` version). Not fixed yet.
+- E7 read from saved results: age-aware vs total-stock Q-learning, final gap 2.55% vs 1.67% (FIFO), 3.64% vs 3.15% (LIFO); the 95% interval of the difference includes 0 in both, so no clear difference at 1M steps.
+
+### 2026-12-11 — Integration of `marcos` (7f23104) and `rey` (71e4c67) into `shouvik`, before merging to `main`
+- **Merged on `shouvik`:** my E5 rerun, Marcos's PR #7 work, Rey's work. Only conflict: `PROJECT_LOG.md` (both sides append); kept both sides, newer E5 numbers over the older ones. 151 tests pass.
+- **Fixed in the merge:** `.gitignore` on `rey` had committed merge markers; restored `main`'s version (checked: `CLAUDE.md`, `.venv/`, `data/raw/` still ignored). Rey was not asked; Rey's branch itself is unchanged.
+- **Installed `psutil`** (pinned in Rey's `requirements.txt`) so `experiments/e5_ql_scaling.py` imports on this machine. It is only used for Windows memory measurement.
+- **Problem (mine):** to check that every module imports, I imported Rey's experiment scripts. They have no `if __name__ == "__main__"` guard, so importing re-ran them and overwrote saved results. Fix: restored every file with `git checkout -- results` and deleted the two stray files (`pilot_epsilon.*`).
+  - **Useful by-product:** the reruns reproduce Rey's saved results on this Mac. Integer arrays (policies, visit counts) are identical; float arrays differ by at most ~1e-12 (absolute) for E3, ~1e-13 (relative) for the stability runs. Only `E2`/`E7` main runs and Marcos's DQN runs were not rerun.
+  - **For Rey:** add a `main` guard to the experiment scripts so importing them does not run them.
+- **E5 combined figure** regenerated with `python -m experiments.e5_analysis` so the exact-method lines use the rerun timings (m=6: 131 s build + 81 s solve). Rey's Q-learning numbers are unchanged. Memory is still measured by different methods on different machines (the figure title says so).
+- **E1 and E8 rerun** on a clean tree to replace the "+uncommitted changes" stamps. Numbers unchanged (only date, git hash and timings differ). `M6_dqn_fixes.json` (Marcos) still carries such a stamp; left alone.
+- **Not done:** `TODO.md` boxes for Rey's R1-R7 are still unticked (Rey's call). The website does not show E3, E7, E6b, the DQN fix, H5 or Rey's E5 yet.

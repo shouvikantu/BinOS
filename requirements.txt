@@ -9,3 +9,5 @@ pytest
 gymnasium
 stable-baselines3
 torch
+
+psutil==7.2.2

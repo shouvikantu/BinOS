@@ -1,0 +1,190 @@
+{
+  "experiment": "E6b",
+  "what": "SB3 DQN at m=8 vs best order-up-to rule, by simulation with common random numbers",
+  "params": {
+    "m": 8,
+    "Q": 10,
+    "lam": 5.0,
+    "p": 10,
+    "c": 6,
+    "h": 0.5,
+    "w": 5,
+    "b": 3,
+    "d_max": 30
+  },
+  "total_steps": 500000,
+  "check_every": 25000,
+  "days": 1000,
+  "eval_seeds": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010,
+    1011,
+    1012,
+    1013,
+    1014,
+    1015,
+    1016,
+    1017,
+    1018,
+    1019
+  ],
+  "tune_seeds": [
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019
+  ],
+  "val_seeds": [
+    2000,
+    2001,
+    2002,
+    2003,
+    2004
+  ],
+  "learning_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "start_state": "empty shelf",
+  "S_grid": [
+    0,
+    40
+  ],
+  "dqn_kwargs": {
+    "gamma": 0.99,
+    "learning_rate": "linear 5e-4 -> 0",
+    "buffer_size": 100000,
+    "learning_starts": 5000,
+    "batch_size": 64,
+    "train_freq": 4,
+    "gradient_steps": 1,
+    "target_update_interval": 1000,
+    "exploration_fraction": 0.2,
+    "exploration_final_eps": 0.05,
+    "policy_kwargs": {
+      "net_arch": [
+        64,
+        64
+      ]
+    }
+  },
+  "settings": {
+    "reward_offset": true,
+    "lr_decay": true
+  },
+  "reward_scale": 50.0,
+  "max_days": 500,
+  "offset_rule": "c = best order-up-to rule's average daily reward on the tuning seeds",
+  "summary": {
+    "FIFO": {
+      "best_S": 9,
+      "offset": 17.6043,
+      "rule": {
+        "reward": 17.6452,
+        "profit": 17.8042,
+        "waste_rate": 0.0,
+        "fill_rate": 0.9894,
+        "mean_order": 4.966
+      },
+      "dqn_final": {
+        "reward": 17.5864,
+        "profit": 17.9176,
+        "waste_rate": 0.0,
+        "fill_rate": 0.978,
+        "mean_order": 4.908
+      },
+      "dqn_best_checkpoint": {
+        "reward": 17.6279,
+        "profit": 17.8771,
+        "waste_rate": 0.0,
+        "fill_rate": 0.9835,
+        "mean_order": 4.9356
+      },
+      "reward_diff_final_vs_rule": {
+        "mean": -0.0589,
+        "ci95": 0.0231
+      },
+      "reward_diff_best_vs_rule": {
+        "mean": -0.0173,
+        "ci95": 0.0146
+      },
+      "train_seconds": [
+        92.1,
+        114.2,
+        124.4,
+        90.9,
+        85.8
+      ]
+    },
+    "LIFO": {
+      "best_S": 7,
+      "offset": 16.6136,
+      "rule": {
+        "reward": 16.7244,
+        "profit": 17.6873,
+        "waste_rate": 0.0081,
+        "fill_rate": 0.949,
+        "mean_order": 4.8002
+      },
+      "dqn_final": {
+        "reward": 16.911,
+        "profit": 17.6413,
+        "waste_rate": 0.0059,
+        "fill_rate": 0.961,
+        "mean_order": 4.8512
+      },
+      "dqn_best_checkpoint": {
+        "reward": 16.9161,
+        "profit": 17.6709,
+        "waste_rate": 0.0056,
+        "fill_rate": 0.9588,
+        "mean_order": 4.8378
+      },
+      "reward_diff_final_vs_rule": {
+        "mean": 0.1865,
+        "ci95": 0.0428
+      },
+      "reward_diff_best_vs_rule": {
+        "mean": 0.1917,
+        "ci95": 0.0492
+      },
+      "train_seconds": [
+        113.7,
+        86.6,
+        87.4,
+        95.2,
+        87.8
+      ]
+    }
+  },
+  "date": "2026-12-07",
+  "git": "a0531b1"
+}

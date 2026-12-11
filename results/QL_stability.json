@@ -1,0 +1,40 @@
+{
+    "lambda": 5,
+    "gamma": 0.99,
+    "training_steps": 1000000,
+    "episode_length": 500,
+    "algorithm": "Q-learning",
+    "epsilon_start": 1.0,
+    "epsilon_min": 0.05,
+    "epsilon_decay_steps": 500000,
+    "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+    ],
+    "issuing": [
+        "FIFO",
+        "LIFO"
+    ],
+    "configs": {
+        "small_alpha": {
+            "alpha": 0.01,
+            "adaptive_alpha": false
+        },
+        "adaptive_alpha": {
+            "alpha": 0.1,
+            "adaptive_alpha": true
+        }
+    },
+    "adaptive_exponent": 0.6,
+    "metrics": [
+        "reward",
+        "profit",
+        "waste_rate",
+        "fill_rate"
+    ],
+    "original_reference": "results/E2_tabular_main.npz",
+    "git_commit": "b929acc1a3ad9c35811bbac1b3f3ccf5378f23d3"
+}
