@@ -1,0 +1,66 @@
+{
+  "experiment": "G1",
+  "what": "the 7-day phone game graded with the Python env: fixed customers, and how often the rule beats the optimal plan in a random week",
+  "params": {
+    "m": 3,
+    "Q": 10,
+    "lam": 5.0,
+    "p": 10,
+    "c": 6,
+    "h": 0.5,
+    "w": 5,
+    "b": 3,
+    "d_max": 30
+  },
+  "gamma": 0.99,
+  "issuing": "LIFO",
+  "score": "undiscounted sum of 7 daily scores (training reward, with the w and b penalties)",
+  "fixed_week": {
+    "demands": [
+      7,
+      6,
+      5,
+      4,
+      4,
+      5,
+      4
+    ],
+    "start": [
+      2,
+      3
+    ],
+    "issuing": "LIFO",
+    "rule_score": 126.0,
+    "rule_orders": [
+      1,
+      6,
+      6,
+      5,
+      4,
+      5,
+      6
+    ],
+    "perfect_score": 130.0,
+    "perfect_orders": [
+      0,
+      8,
+      4,
+      4,
+      8,
+      2,
+      4
+    ]
+  },
+  "random_weeks": {
+    "n_weeks": 3000,
+    "seed0": 0,
+    "rule_wins": 1276,
+    "perfect_wins": 1673,
+    "ties": 51,
+    "mean_rule": 109.4605,
+    "mean_perfect": 112.82666666666667
+  },
+  "seeds": "weeks use numpy default_rng(0..2999); the fixed week has no randomness",
+  "date": "2026-12-11",
+  "git": "74023e271a62d8db5e82cebbe8e70eb106c4b5ad+uncommitted changes"
+}

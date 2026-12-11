@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff4de">
+<title>Be the baker · BinOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Phone-first. Cream, crust and butter colours; loaves change colour with age
+   (green = fresh, amber = one more day, red = last day), the same code the talk uses. */
+:root {
+  --cream:#fff4de; --paper:#fffaf0; --dough:#f6dfb4; --crust:#b9692b; --espresso:#3a2314; --muted:#7a6350;
+  --butter:#ffd23f; --berry:#e0475b; --line:#ecd9b3;
+  --fresh:#2f9e5b; --soon:#e0961a; --gone:#d6453d;
+  --display:'Bricolage Grotesque','Avenir Next','Segoe UI',system-ui,sans-serif;
+  --body:'Instrument Sans','Segoe UI',system-ui,sans-serif;
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+[hidden] { display:none !important; }
+html, body { margin:0; background:var(--cream); color:var(--espresso); }
+body { font:400 1.05rem/1.5 var(--body); min-height:100dvh; -webkit-font-smoothing:antialiased; }
+h1,h2,h3 { font-family:var(--display); margin:0; line-height:1.05; letter-spacing:-.02em; }
+p { margin:0; }
+button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; touch-action:manipulation; }
+.app { max-width:480px; margin:0 auto; min-height:100dvh; display:flex; flex-direction:column; padding:max(14px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)); }
+
+/* top bar */
+.top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:4px 0 14px; }
+.logo { font:800 1.15rem var(--display); letter-spacing:-.02em; display:flex; align-items:center; gap:8px; }
+.logo svg { width:30px; height:19px; color:var(--crust); }
+.dots { display:flex; gap:6px; }
+.dots i { width:11px; height:11px; border-radius:50%; background:var(--line); transition:background .25s, transform .25s; }
+.dots i.done { background:var(--crust); }
+.dots i.now { background:var(--butter); box-shadow:0 0 0 2px var(--espresso); transform:scale(1.15); }
+
+.screen { display:flex; flex-direction:column; gap:16px; flex:1; }
+.card { background:var(--paper); border:2px solid var(--espresso); border-radius:20px; padding:18px; box-shadow:0 5px 0 var(--espresso); }
+.muted { color:var(--muted); }
+.small { font-size:.92rem; }
+
+/* intro */
+.hero { text-align:center; padding:6px 0 0; }
+.hero .loafbig { width:108px; height:68px; color:var(--crust); margin:0 auto 6px; display:block; animation:bob 3.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform:translateY(-6px) rotate(-2deg); } }
+.hero h1 { font-size:2.6rem; font-weight:800; }
+.hero p { margin-top:10px; color:var(--muted); font-size:1.12rem; }
+.rules { display:grid; gap:12px; }
+.rule { display:grid; grid-template-columns:34px 1fr; gap:12px; align-items:start; }
+.rule .n { width:34px; height:34px; border-radius:50%; background:var(--butter); border:2px solid var(--espresso); display:grid; place-items:center; font:800 1rem var(--display); }
+.prices { display:grid; grid-template-columns:1fr auto; gap:6px 12px; font-size:.98rem; }
+.prices b { font-family:var(--display); text-align:right; }
+.pos { color:var(--fresh); } .neg { color:var(--gone); }
+.legend { display:flex; gap:10px; flex-wrap:wrap; font-size:.85rem; color:var(--muted); }
+.legend span { display:inline-flex; align-items:center; gap:5px; }
+.legend i { width:12px; height:12px; border-radius:4px; display:inline-block; }
+
+/* buttons */
+.cta { width:100%; min-height:60px; border-radius:16px; background:var(--butter); border:2px solid var(--espresso); box-shadow:0 5px 0 var(--espresso);
+  font:800 1.25rem var(--display); letter-spacing:-.01em; transition:transform .08s, box-shadow .08s; }
+.cta:active { transform:translateY(4px); box-shadow:0 1px 0 var(--espresso); }
+.link { text-decoration:underline; color:var(--muted); font-size:.92rem; padding:10px; }
+
+/* shelf */
+.dayline { display:flex; align-items:baseline; justify-content:space-between; }
+.dayline h2 { font-size:1.9rem; font-weight:800; }
+.shelf { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:9px; }
+.bin { background:color-mix(in oklab, var(--c) 12%, var(--paper)); border:2px solid color-mix(in oklab, var(--c) 70%, var(--espresso)); border-radius:16px; padding:10px 8px 12px; min-height:138px; display:flex; flex-direction:column; gap:8px; }
+.bin.gone { --c:var(--gone); } .bin.soon { --c:var(--soon); } .bin.fresh { --c:var(--fresh); }
+.bin .lab { font-size:.76rem; line-height:1.15; color:var(--muted); font-weight:500; min-height:2.3em; }
+.bin .num { font:800 2.1rem/1 var(--display); color:var(--c); }
+.bin.ghost { border-style:dashed; }
+.loaves { display:flex; flex-wrap:wrap; gap:3px; color:var(--c); align-content:flex-start; }
+.loaf { width:22px; height:14px; }
+.bin.ghost .loaves { opacity:.6; }
+
+/* ordering */
+.order { text-align:center; }
+.order .ask { font:800 1.15rem var(--display); }
+.stepper { display:grid; grid-template-columns:72px 1fr 72px; align-items:center; gap:12px; margin:14px 0 6px; }
+.stepper button { height:72px; border-radius:18px; background:var(--dough); border:2px solid var(--espresso); box-shadow:0 4px 0 var(--espresso); font:800 2.2rem var(--display); }
+.stepper button:active { transform:translateY(3px); box-shadow:0 1px 0 var(--espresso); }
+.stepper output { font:800 4.2rem/1 var(--display); }
+input[type=range] { width:100%; accent-color:var(--crust); height:34px; }
+.hint { min-height:1.4em; color:var(--muted); font-size:.92rem; }
+
+/* result */
+.result { display:grid; gap:12px; }
+.result h3 { font-size:1.4rem; font-weight:800; }
+.custs { display:flex; flex-wrap:wrap; gap:6px; }
+.cust { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:700; color:#fff; animation:pop .35s both; }
+.cust.yes { background:var(--fresh); } .cust.no { background:var(--gone); }
+@keyframes pop { from { transform:scale(.2); opacity:0; } }
+.facts { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; text-align:center; }
+.facts div { background:var(--dough); border-radius:14px; padding:10px 4px; }
+.facts b { display:block; font:800 1.7rem/1 var(--display); }
+.facts span { font-size:.78rem; color:var(--muted); }
+
+/* end */
+.end { text-align:center; gap:14px; }
+.bignum { font:800 5.2rem/1 var(--display); margin:4px 0; color:var(--espresso); }
+.bignum.neg { color:var(--gone); }
+.stamp { display:inline-block; background:var(--butter); border:2px solid var(--espresso); border-radius:999px; padding:6px 14px; font-weight:600; font-size:.92rem; transform:rotate(-2deg); }
+.sheet { text-align:left; display:grid; grid-template-columns:1fr auto; gap:6px 12px; font-size:.98rem; }
+.sheet b { text-align:right; font-family:var(--display); }
+.sheet .sum { border-top:2px solid var(--espresso); padding-top:8px; margin-top:4px; font-weight:700; }
+.foot { margin-top:auto; padding-top:6px; text-align:center; }
+#intro .foot, #play .foot { position:sticky; bottom:0; padding:18px 0 max(6px, env(safe-area-inset-bottom)); background:linear-gradient(to bottom, rgba(255,244,222,0), var(--cream) 32%); }
+@media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="loaf" viewBox="0 0 32 20">
+    <path d="M3 12c0-5 5-9 13-9s13 4 13 9c0 3-2 5-5 5H8c-3 0-5-2-5-5z" fill="currentColor"/>
+    <path d="M11 6.5l3 4M17 5.5l3 5M23 6.5l2 4" stroke="#fffaf0" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+  </symbol>
+</svg>
+
+<div class="app">
+  <div class="top">
+    <div class="logo"><svg aria-hidden="true"><use href="#loaf"/></svg>BinOS Bakery</div>
+    <div class="dots" id="dots" aria-label="Progress"></div>
+  </div>
+
+  <!-- intro -->
+  <section class="screen" id="intro">
+    <div class="hero">
+      <svg class="loafbig" aria-hidden="true"><use href="#loaf"/></svg>
+      <h1>Be the baker</h1>
+      <p>7 mornings. One decision each day: how many loaves to order?</p>
+    </div>
+    <div class="card rules">
+      <div class="rule"><span class="n">1</span><div><b>Bread lasts 3 days.</b> Fresh loaves arrive each morning. On the last day it goes in the bin.</div></div>
+      <div class="rule"><span class="n">2</span><div><b>Customers dig for the freshest loaf,</b> so older bread gets left behind.</div></div>
+      <div class="rule"><span class="n">3</span><div><b>About 5 customers a day,</b> but some days are busy and some are quiet.</div></div>
+    </div>
+    <div class="card">
+      <div class="prices">
+        <span>Sell a loaf</span><b class="pos">+10</b>
+        <span>Buy a loaf</span><b class="neg">−6</b>
+        <span>Keep a loaf overnight</span><b class="neg">−0.5</b>
+        <span>Bin a loaf that went off</span><b class="neg">−5</b>
+        <span>Customer leaves with nothing</span><b class="neg">−3</b>
+      </div>
+    </div>
+    <p class="muted small" style="text-align:center">You will see your score at the end. Everyone gets the same customers, so scores can be compared.</p>
+    <div class="foot"><button class="cta" id="start" type="button">Start baking</button></div>
+  </section>
+
+  <!-- a morning -->
+  <section class="screen" id="play" hidden>
+    <div class="dayline"><h2 id="dayname">Day 1</h2><span class="muted small">of 7</span></div>
+    <div class="shelf" id="shelf"></div>
+    <div class="legend"><span><i style="background:var(--gone)"></i>last day</span><span><i style="background:var(--soon)"></i>one more day</span><span><i style="background:var(--fresh)"></i>fresh</span></div>
+    <div class="card order" id="order">
+      <div class="ask">How many fresh loaves today?</div>
+      <div class="stepper">
+        <button type="button" id="minus" aria-label="One fewer loaf">−</button>
+        <output id="qout" aria-live="polite">5</output>
+        <button type="button" id="plus" aria-label="One more loaf">+</button>
+      </div>
+      <input type="range" id="q" min="0" max="10" value="5" aria-label="Loaves to order">
+    </div>
+    <div class="card result" id="result" hidden aria-live="polite"></div>
+    <div class="foot"><button class="cta" id="go" type="button">Open the shop</button></div>
+  </section>
+
+  <!-- the end -->
+  <section class="screen end" id="end" hidden>
+    <div class="card">
+      <span class="stamp">Your week at the bakery</span>
+      <div class="bignum" id="final">0</div>
+      <p class="muted">your score after 7 days</p>
+    </div>
+    <div class="card sheet" id="sheet"></div>
+    <p><b>Keep this screen.</b> The rule-of-thumb and perfect-plan scores for the same customers are coming up on the big screen.</p>
+    <div class="foot">
+      <a class="link" href="../site/">See how the project works</a><br>
+      <button class="link" id="again" type="button">Start over</button>
+    </div>
+  </section>
+</div>
+
+<script id="shop-rules">
+/* The shop rules, copied from site/engine.js (and env/perishable.py), so this page is one self-contained file.
+   Shelf life 3 days, order up to 10, price 10, cost 6, holding 0.5, waste 5, lost sale 3. */
+var Shop = (function () {
+  var Q = 10, PRICE = 10, COST = 6, HOLD = 0.5, WASTE = 5, MISS = 3;
+  function stateIndex(x1, x2) { return x1 * (Q + 1) + x2; }
+  function outcome(s, q, d, mode) {     // mode: 'FIFO' = oldest loaf first, 'LIFO' = freshest first
+    var x1 = (s / (Q + 1)) | 0, x2 = s % (Q + 1);
+    var shelf = [x1, x2, q], left = d, i, sold;
+    var order = mode === 'FIFO' ? [0, 1, 2] : [2, 1, 0];
+    for (var k = 0; k < 3; k++) { i = order[k]; sold = Math.min(shelf[i], left); shelf[i] -= sold; left -= sold; }
+    var sales = d - left, lost = left, waste = shelf[0], carried = shelf[1] + shelf[2];
+    var reward = PRICE * sales - COST * q - HOLD * carried - WASTE * waste - MISS * lost;
+    return { ns: stateIndex(shelf[1], shelf[2]), reward: reward, sales: sales, lost: lost, waste: waste, carried: carried };
+  }
+  return { Q: Q, PRICE: PRICE, COST: COST, HOLD: HOLD, WASTE: WASTE, MISS: MISS, stateIndex: stateIndex, outcome: outcome };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var S = Shop;
+  var MODE = 'LIFO';                              // customers dig for the freshest loaf
+  var DEMANDS = [7, 6, 5, 4, 4, 5, 4];            // the same customers for everybody (typical, mean 5.0)
+  var START = S.stateIndex(2, 3);                 // 2 loaves on their last day, 3 with one more day
+  var KEY = 'binos-game-v1';
+  var DAYS = DEMANDS.length;
+  function $(id) { return document.getElementById(id); }
+  var G;
+
+  function fresh() { return { phase: 'intro', day: 0, s: START, q: 5, rows: [], total: 0 }; }
+  function load() { try { var g = JSON.parse(localStorage.getItem(KEY)); if (g && g.rows && g.phase) return g; } catch (e) {} return fresh(); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} }
+  function loaves(n) { var h = ''; for (var i = 0; i < n; i++) h += '<svg class="loaf" aria-hidden="true"><use href="#loaf"/></svg>'; return h; }
+  function bin(cls, title, n, ghost) {
+    return '<div class="bin ' + cls + (ghost ? ' ghost' : '') + '"><div class="lab">' + title + '</div><div class="num">' + n + '</div><div class="loaves">' + loaves(n) + '</div></div>';
+  }
+  function shelf(x1, x2, q, ghost) { return bin('gone', 'Last day', x1) + bin('soon', 'One more day', x2) + bin('fresh', ghost ? 'You order' : 'Delivered', q, ghost); }
+  function signed(x) { return (x < 0 ? '−' : '') + Math.abs(x).toFixed(1).replace(/\.0$/, ''); }
+  function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
+
+  function dots() {
+    var h = '';
+    for (var i = 0; i < DAYS; i++) h += '<i class="' + (i < G.day || G.phase === 'end' ? 'done' : (i === G.day ? 'now' : '')) + '"></i>';
+    $('dots').innerHTML = h;
+  }
+  function show(id) { ['intro', 'play', 'end'].forEach(function (k) { $(k).hidden = k !== id; }); window.scrollTo(0, 0); }
+
+  function render() {
+    dots();
+    if (G.phase === 'intro') { show('intro'); return; }
+    if (G.phase === 'end') { renderEnd(); return; }
+    show('play');
+    var x1 = Math.floor(G.s / 11), x2 = G.s % 11;
+    $('dayname').textContent = 'Day ' + (G.day + 1);
+    if (G.phase === 'order') {
+      $('shelf').innerHTML = shelf(x1, x2, G.q, true);
+      $('order').hidden = false; $('result').hidden = true;
+      $('qout').textContent = G.q; $('q').value = G.q;
+      $('go').textContent = 'Open the shop';
+    } else {  // 'result': the day that was just played is the last row
+      var o = G.rows[G.rows.length - 1];
+      $('shelf').innerHTML = shelf(o.x1, o.x2, o.bought, false);
+      $('order').hidden = true; $('result').hidden = false;
+      var c = ''; for (var i = 0; i < o.d; i++) c += '<span class="cust ' + (i < o.sales ? 'yes' : 'no') + '" style="animation-delay:' + (i * 50) + 'ms">' + (i < o.sales ? '✓' : '✕') + '</span>';
+      $('result').innerHTML = '<h3>' + plural(o.d, 'customer', 'customers') + ' came</h3><div class="custs" aria-hidden="true">' + c + '</div>' +
+        '<div class="facts"><div><b>' + o.sales + '</b><span>sold</span></div><div><b>' + o.lost + '</b><span>turned away</span></div><div><b>' + o.waste + '</b><span>binned</span></div></div>' +
+        '<p class="muted small">' + (o.lost ? 'Some customers left with nothing. ' : 'Everyone got bread. ') + (o.waste ? 'Loaves went off in the bin.' : 'Nothing went off.') + '</p>';
+      $('go').textContent = G.day === DAYS - 1 ? 'Finish the week' : 'Next morning';
+    }
+  }
+  function renderEnd() {
+    show('end');
+    var sum = { sales: 0, bought: 0, carried: 0, waste: 0, lost: 0 };
+    G.rows.forEach(function (o) { sum.sales += o.sales; sum.bought += o.bought; sum.carried += o.carried; sum.waste += o.waste; sum.lost += o.lost; });
+    var f = $('final'); f.textContent = signed(G.total); f.className = 'bignum' + (G.total < 0 ? ' neg' : '');
+    $('sheet').innerHTML =
+      '<span>Sold ' + sum.sales + ' loaves</span><b class="pos">+' + signed(S.PRICE * sum.sales) + '</b>' +
+      '<span>Bought ' + sum.bought + ' loaves</span><b class="neg">−' + signed(S.COST * sum.bought) + '</b>' +
+      '<span>Kept ' + sum.carried + ' overnight</span><b class="neg">−' + signed(S.HOLD * sum.carried) + '</b>' +
+      '<span>Binned ' + sum.waste + '</span><b class="neg">−' + signed(S.WASTE * sum.waste) + '</b>' +
+      '<span>Turned away ' + sum.lost + '</span><b class="neg">−' + signed(S.MISS * sum.lost) + '</b>' +
+      '<span class="sum">Score</span><b class="sum">' + signed(G.total) + '</b>';
+  }
+
+  function openShop() {
+    var o = S.outcome(G.s, G.q, DEMANDS[G.day], MODE);
+    G.rows.push({ d: DEMANDS[G.day], x1: Math.floor(G.s / 11), x2: G.s % 11, bought: G.q, sales: o.sales, lost: o.lost, waste: o.waste, carried: o.carried, reward: o.reward });
+    G.total += o.reward; G.s = o.ns; G.phase = 'result'; save(); render();
+  }
+  function next() {
+    G.day++;
+    if (G.day >= DAYS) G.phase = 'end'; else { G.phase = 'order'; }
+    save(); render();
+  }
+
+  $('start').onclick = function () { G = fresh(); G.phase = 'order'; save(); render(); };
+  $('go').onclick = function () { if (G.phase === 'order') openShop(); else next(); };
+  $('minus').onclick = function () { G.q = Math.max(0, G.q - 1); save(); render(); };
+  $('plus').onclick = function () { G.q = Math.min(S.Q, G.q + 1); save(); render(); };
+  $('q').oninput = function () { G.q = +this.value; $('qout').textContent = G.q; $('shelf').innerHTML = shelf(Math.floor(G.s / 11), G.s % 11, G.q, true); };
+  $('q').onchange = save;
+  $('again').onclick = function () { G = fresh(); save(); render(); };
+
+  G = load(); render();
+})();
+</script>
+</body>
+</html>
