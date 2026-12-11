@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BinOS · Fresh-food inventory as an MDP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* HOW TO USE: Right / Space = next, Left = back (steps inside a slide come first). N = speaker notes, T = timer, F = fullscreen.
+   HOW TO EDIT: slides are the <section class="slide"> blocks below; the notes are the <aside class="notes"> inside each one.
+   Charts read window.DATA (numbers from results/, rebuild with:  .venv/bin/python deck/make_data.py). */
+:root {
+  --cream:#fff4de; --paper:#fffaf0; --dough:#f6dfb4; --crust:#b9692b; --ink:#3a2314; --muted:#7a6350; --line:#ecd9b3;
+  --butter:#ffd23f; --berry:#e0475b; --blue:#3d7ea6; --fresh:#2f9e5b; --soon:#e0961a; --gone:#d6453d;
+  --display:'Bricolage Grotesque','Avenir Next','Segoe UI',system-ui,sans-serif;
+  --body:'Instrument Sans','Segoe UI',system-ui,sans-serif;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#2a1a0f; overflow:hidden; font-family:var(--body); color:var(--ink); }
+#stage { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:0 0; background:var(--cream); overflow:hidden; border-radius:6px; }
+.slide { position:absolute; inset:0; padding:56px 72px 54px; display:none; flex-direction:column; gap:22px; }
+.slide.on { display:flex; }
+.slide::before { content:''; position:absolute; right:-120px; top:-120px; width:360px; height:360px; border-radius:50%; background:var(--dough); opacity:.55; z-index:0; }
+.slide > * { position:relative; z-index:1; }
+h1,h2,h3 { font-family:var(--display); margin:0; letter-spacing:-.02em; line-height:1.04; }
+h1 { font-size:74px; font-weight:800; }
+h2 { font-size:46px; font-weight:800; max-width:1000px; }
+h3 { font-size:26px; font-weight:800; }
+p { margin:0; }
+.sub { font-size:25px; color:var(--muted); line-height:1.4; max-width:1000px; }
+.chip { align-self:flex-start; display:inline-flex; align-items:center; gap:9px; background:var(--butter); border:2px solid var(--ink); border-radius:999px; padding:5px 16px 5px 6px; font:600 17px var(--body); }
+.chip b { width:26px; height:26px; border-radius:50%; background:var(--ink); color:var(--butter); display:grid; place-items:center; font:800 15px var(--display); }
+.row { display:flex; gap:28px; align-items:stretch; }
+.col { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.grow { flex:1; }
+.card { background:var(--paper); border:2px solid var(--ink); border-radius:20px; padding:22px 26px; box-shadow:0 5px 0 var(--ink); }
+.card.dough { background:var(--dough); }
+.card.butter { background:var(--butter); }
+.lead { font-size:24px; line-height:1.38; }
+.big { font:800 84px/1 var(--display); letter-spacing:-.03em; }
+.big.s { font-size:62px; }
+.mid { font:800 52px/1 var(--display); letter-spacing:-.02em; }
+.small { font-size:19px; color:var(--muted); line-height:1.4; }
+.tiny { font-size:15px; color:var(--muted); line-height:1.35; }
+.src { position:absolute !important; left:72px; bottom:20px; font-size:13px; color:var(--muted); }
+.good { color:var(--fresh); } .bad { color:var(--gone); } .crust { color:var(--crust); } .berry { color:var(--berry); } .blue { color:var(--blue); }
+.compact .lead { font-size:21px; }
+ul.tk li { font-size:21px; margin:5px 0; }
+ul { margin:0; padding-left:26px; } li { margin:7px 0; font-size:24px; line-height:1.32; }
+.kbd { display:inline-block; font:600 .8em var(--body); background:var(--paper); border:1.5px solid var(--ink); border-radius:6px; padding:0 7px; }
+table { border-collapse:collapse; width:100%; font-size:23px; }
+th { text-align:left; font:600 16px var(--body); color:var(--muted); letter-spacing:.06em; text-transform:uppercase; padding:6px 14px; }
+td { padding:11px 14px; border-top:2px solid var(--line); }
+td.n, th.n { text-align:right; font-family:var(--display); font-weight:800; }
+.step { opacity:0; transform:translateY(10px); transition:opacity .35s, transform .35s; pointer-events:none; }
+.step.vis { opacity:1; transform:none; pointer-events:auto; }
+svg text { font-family:var(--body); fill:var(--ink); }
+.legend { display:flex; gap:20px; font-size:18px; flex-wrap:wrap; }
+.legend span { display:inline-flex; align-items:center; gap:8px; }
+.legend i { width:22px; height:6px; border-radius:3px; display:inline-block; }
+.shelfrow { display:flex; gap:12px; }
+.bin { flex:1; border:2px solid var(--c); background:color-mix(in oklab, var(--c) 12%, var(--paper)); border-radius:16px; padding:10px 12px; }
+.bin small { font:600 15px var(--body); color:var(--muted); display:block; }
+.bin .loaves { display:flex; flex-wrap:wrap; gap:3px; margin-top:6px; color:var(--c); min-height:34px; }
+.loaf { width:30px; height:19px; }
+.gone { --c:var(--gone); } .soon { --c:var(--soon); } .fresh { --c:var(--fresh); }
+/* hud */
+#hud { position:fixed; left:0; right:0; bottom:0; display:flex; align-items:center; gap:14px; padding:8px 16px; color:#e8d7b9; font:500 14px var(--body); background:linear-gradient(transparent, rgba(0,0,0,.45)); opacity:0; transition:opacity .3s; }
+body:hover #hud, body.hud #hud { opacity:1; }
+#bar { flex:1; height:5px; background:rgba(255,255,255,.18); border-radius:3px; overflow:hidden; } #bar i { display:block; height:100%; background:var(--butter); width:0; transition:width .3s; }
+#hud button { background:rgba(255,255,255,.12); color:#fff; border:0; border-radius:8px; padding:4px 12px; font:inherit; cursor:pointer; }
+#timer { font-variant-numeric:tabular-nums; min-width:60px; text-align:right; }
+#notes { position:fixed; left:0; right:0; bottom:0; max-height:42vh; overflow:auto; background:#fff4de; color:#3a2314; border-top:4px solid #ffd23f; padding:16px 28px 22px; display:none; font:400 17px/1.5 var(--body); z-index:5; }
+#notes.on { display:block; } #notes h4 { margin:0 0 6px; font:800 18px var(--display); } #notes ul li { font-size:17px; margin:4px 0; }
+.notes { display:none; }
+@media print { html, body { overflow:visible; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="loaf" viewBox="0 0 32 20"><path d="M3 12c0-5 5-9 13-9s13 4 13 9c0 3-2 5-5 5H8c-3 0-5-2-5-5z" fill="currentColor"/><path d="M11 6.5l3 4M17 5.5l3 5M23 6.5l2 4" stroke="#fffaf0" stroke-width="1.6" stroke-linecap="round" fill="none"/></symbol>
+</svg>
+
+<div id="stage">
+
+<!-- ============================ SHOUVIK ============================ -->
+<section class="slide" data-who="Shouvik" data-time="0:30">
+  <div class="row" style="gap:56px; align-items:center; flex:1">
+    <div class="col" style="gap:22px; flex:1.15">
+      <span class="chip"><b>S</b>Shouvik · Rey · Marcos</span>
+      <h1>Be the baker.</h1>
+      <p class="sub">Scan, then order bread for 7 days. Remember your score: we will come back to it.</p>
+      <div class="card butter" style="align-self:flex-start; padding:14px 22px"><div class="lead"><b>2 minutes</b> · phone · no sign-up</div></div>
+      <p class="small" style="margin-top:14px">BinOS: fresh-food inventory as a Markov decision process. How well can learning match the exact answer?</p>
+    </div>
+    <div class="col" style="align-items:center; gap:12px">
+      <div class="card" style="padding:20px; background:#fff"><div id="qr" style="width:340px; height:340px"></div></div>
+      <div class="mono" id="qrurl" style="font:600 20px var(--body)"></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Shouvik · 0:00 to 0:30</h4>
+    <ul><li>Say: scan it now, 2 minutes, 7 days, you order bread each morning. Remember your final score.</li>
+    <li>Keep talking over the next slide while they play. Do not wait for everyone.</li>
+    <li>Same customers for everybody, so scores can be compared. We reveal how the rule and the perfect plan did later.</li>
+    <li>Fallback if Wi-Fi fails: skip to the reveal slide, ask for a show of hands on gut feeling instead.</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Shouvik" data-time="0:50">
+  <span class="chip"><b>S</b>Shouvik · the problem</span>
+  <h2>Every morning: how many loaves to order?</h2>
+  <div class="row" style="flex:1">
+    <div class="col grow" style="gap:16px">
+      <div class="shelfrow" id="shelfdemo"></div>
+      <div class="card">
+        <div class="lead"><b class="bad">Too few:</b> customers leave empty-handed.<br><b class="bad">Too many:</b> bread goes off in the bin.<br>Randomness makes both happen.</div>
+      </div>
+      <p class="small">Bread lasts 3 days. We compare <b>oldest-first</b> customers (FIFO) with <b>dig-for-the-freshest</b> customers (LIFO).</p>
+    </div>
+    <div class="card dough" style="flex:1.05">
+      <h3 style="margin-bottom:12px">It is an MDP</h3>
+      <table style="font-size:21px">
+        <tr><td><b>State</b></td><td>loaves by days left, (x₁, x₂): <b>121</b> states</td></tr>
+        <tr><td><b>Action</b></td><td>order q ∈ {0 … 10}</td></tr>
+        <tr><td><b>Randomness</b></td><td>demand ~ Poisson(5)</td></tr>
+        <tr><td><b>Reward</b></td><td>10·sold − 6·ordered − 0.5·kept − 5·binned − 3·turned away</td></tr>
+        <tr><td><b>Goal</b></td><td>maximise discounted reward, γ = 0.99</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>Shouvik · about 50 s</h4>
+    <ul><li>Shelf = three bins by remaining life. We only track the two that are not fresh.</li>
+    <li>Waste (−5) and lost sale (−3) are shaping penalties, not money. When we report profit we use money only: 10·sold − 6·ordered − 0.5·kept.</li>
+    <li>FIFO versus LIFO is the one knob that changes the story. Plan the next slide: what does the perfect plan look like?</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Shouvik" data-time="0:50">
+  <span class="chip"><b>S</b>Shouvik · exact solution</span>
+  <h2>Know the rules? Then solve it exactly.</h2>
+  <div class="row" style="flex:1; gap:34px">
+    <div class="col" style="flex:1.0; gap:16px">
+      <div class="card"><div class="lead"><b>Value iteration</b> and <b>policy iteration</b>, written from scratch in NumPy, on the exact transition model.</div></div>
+      <div class="card dough">
+        <div class="lead" style="font-size:22px">Value iteration: <b id="vi1"></b><br>Policy iteration: <b id="pi1"></b><br>Same answer, to within 10⁻⁸.</div>
+      </div>
+      <p class="tiny">Each cell: best order for x₁ loaves on their last day and x₂ with one more day.</p>
+    </div>
+    <div class="row" style="flex:1.6; gap:22px">
+      <div class="col" style="align-items:center"><h3>Oldest first</h3><div id="heatF"></div></div>
+      <div class="col" style="align-items:center"><h3>Freshest first</h3><div id="heatL"></div></div>
+    </div>
+  </div>
+  <div class="src">Source: results/E1_dp.json, E1_dp.npz</div>
+  <aside class="notes">
+    <h4>Shouvik · about 50 s</h4>
+    <ul><li>The reference answer: with the full model, 121 states, value iteration converges in about 2,560 sweeps and 0.05 s; policy iteration in 5 steps. They agree to 1e-8 (the slide shows the freshest-first run).</li>
+    <li>Read one cell aloud, e.g. 3 on the last day and 2 with one more day: order how many? The pattern is a diagonal: order less when the shelf is full.</li>
+    <li>Under freshest-first the plan is not just about the total, because bread on its last day is stuck at the back. That is why LIFO is harder.</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Shouvik" data-time="0:45">
+  <span class="chip"><b>S</b>Shouvik · E1</span>
+  <h2>Retailers use a simple rule: "top the shelf up to S". Is it enough?</h2>
+  <div class="row" style="flex:1; gap:34px; align-items:center">
+    <div class="card" style="flex:1; text-align:center">
+      <h3>Oldest first</h3>
+      <div class="row" style="justify-content:center; gap:28px; margin:18px 0"><div><div class="small">Perfect plan</div><div class="big s" id="e1fo"></div></div><div><div class="small">Best rule (S=<span id="e1fs"></span>)</div><div class="big s" id="e1fr"></div></div></div>
+      <div class="lead"><b class="good">The rule is optimal.</b> Nothing to learn here.</div>
+    </div>
+    <div class="card butter" style="flex:1; text-align:center">
+      <h3>Freshest first</h3>
+      <div class="row" style="justify-content:center; gap:28px; margin:18px 0"><div><div class="small">Perfect plan</div><div class="big s" id="e1lo"></div></div><div><div class="small">Best rule (S=<span id="e1ls"></span>)</div><div class="big s" id="e1lr"></div></div></div>
+      <div class="lead"><b>The rule loses <span id="e1lg"></span>%</b> and bins more: <span id="e1lw"></span></div>
+    </div>
+  </div>
+  <p class="small">Average daily reward in the long run (includes the waste and lost-sale penalties). Calculated exactly, no luck involved.</p>
+  <div class="src">Source: results/E1_dp.json</div>
+  <aside class="notes">
+    <h4>Shouvik · about 45 s</h4>
+    <ul><li>Oldest first: 17.35 versus 17.35. The rule is optimal. Freshest first: 14.39 versus 13.71, the rule falls 4.7% short, because the perfect plan looks at how much bread is about to expire.</li>
+    <li>This is the story of the talk: when does a smart policy beat the rule of thumb, and can learning find it without being told the model?</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Shouvik" data-time="0:45">
+  <span class="chip"><b>S</b>Shouvik · the game, revealed</span>
+  <h2>Your week, the rule, and the perfect plan</h2>
+  <div class="row" style="flex:1; gap:30px">
+    <div class="card" style="flex:1.5">
+      <table style="font-size:21px">
+        <tr><th></th><th class="n">Day 1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th><th class="n">5</th><th class="n">6</th><th class="n">7</th></tr>
+        <tr><td><b>Customers come</b></td><td class="n" id="gdem0"></td><td class="n" id="gdem1"></td><td class="n" id="gdem2"></td><td class="n" id="gdem3"></td><td class="n" id="gdem4"></td><td class="n" id="gdem5"></td><td class="n" id="gdem6"></td></tr>
+        <tr class="step" data-step="1"><td><b class="crust">Best rule</b> orders</td><td class="n" id="gruleo0"></td><td class="n" id="gruleo1"></td><td class="n" id="gruleo2"></td><td class="n" id="gruleo3"></td><td class="n" id="gruleo4"></td><td class="n" id="gruleo5"></td><td class="n" id="gruleo6"></td></tr>
+        <tr class="step" data-step="2"><td><b class="berry">Perfect plan</b> orders</td><td class="n" id="gperfo0"></td><td class="n" id="gperfo1"></td><td class="n" id="gperfo2"></td><td class="n" id="gperfo3"></td><td class="n" id="gperfo4"></td><td class="n" id="gperfo5"></td><td class="n" id="gperfo6"></td></tr>
+      </table>
+      <p class="small" style="margin-top:12px">Freshest-first customers, same shelf at the start (2 loaves on their last day, 3 with one more day).</p>
+    </div>
+    <div class="col" style="flex:1; gap:12px">
+      <div class="card step" data-step="1" style="padding:14px 24px"><div class="small">Best rule (top up to <span id="gS"></span>)</div><div class="big s crust" id="grule"></div></div>
+      <div class="card step" data-step="2" style="padding:14px 24px"><div class="small">Perfect plan</div><div class="big s berry" id="gperf"></div></div>
+      <div class="card butter step" data-step="3" style="padding:14px 24px"><div class="lead" style="font-size:21px"><b>Hands up:</b> who beat the rule? Who beat the perfect plan?</div></div>
+    </div>
+  </div>
+  <p class="tiny step" data-step="4" style="font-size:18px; margin-bottom:14px"><b>A week is mostly luck.</b> Across <span id="gN"></span> random weeks, the rule beat the perfect plan in <b id="gRW"></b> of them. The perfect plan wins on average (<span id="gMP"></span> against <span id="gMR"></span>), not every week.</p>
+  <div class="src">Source: results/G1_game_week.json</div>
+  <aside class="notes">
+    <h4>Shouvik · about 45 s</h4>
+    <ul><li>Right arrow reveals: customers, then the rule's orders and score (126), then the perfect plan (130).</li>
+    <li>Ask for hands. Say: the perfect plan is not clairvoyant; it does not see tomorrow's customers. It is the best on average.</li>
+    <li>Last step: over 3,000 simulated weeks the rule actually wins about 43% of them. One short week cannot show who is better. That is why we grade policies exactly, not by one run.</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Shouvik" data-time="0:50">
+  <span class="chip"><b>S</b>Shouvik · E8</span>
+  <h2>Can we cut waste without losing money?</h2>
+  <div class="row" style="flex:1; gap:30px">
+    <div class="card" style="flex:1.45; padding:16px"><div id="e8chart"></div></div>
+    <div class="col" style="flex:1; gap:16px">
+      <div class="card butter"><div class="lead">Plan with a charge of <b>10</b> per binned loaf, instead of 0:<br>waste <b id="e8w"></b>, profit <b class="good" id="e8p"></b></div></div>
+      <div class="card"><div class="lead">Charge 20: waste is <b id="e8w20"></b>, but <b class="bad" id="e8f20"></b> of customers leave empty-handed.</div></div>
+      <p class="small">Re-solve the exact plan for each charge, then judge every plan by the same real profit (no penalties).</p>
+    </div>
+  </div>
+  <div class="src">Source: results/E8_waste.json · freshest-first customers; with oldest-first nothing changes at any charge</div>
+  <aside class="notes">
+    <h4>Shouvik · about 50 s</h4>
+    <ul><li>Each dot is the exact optimal plan for a different waste charge w, evaluated with money-only profit.</li>
+    <li>Up to a point, waste reduction is free: w=0 to 10 cuts binned bread by 58% and real profit goes up 1.2% (compared with the w=0 plan, not with the profit-only plan). The w=0 plan bins the most (4.9%) and earns 16.26 a day, against 16.48 for a plan that ignores waste and lost sales altogether (the red dot).</li>
+    <li>Beyond that customers pay: at w=20 waste is 1.0% but fill rate drops to 86%.</li>
+    <li>Hand over to Rey: all of this assumed we know the model. What if we do not?</li></ul>
+  </aside>
+</section>
+
+<!-- ============================ REY ============================ -->
+<section class="slide" data-who="Rey" data-time="1:00">
+  <span class="chip"><b>R</b>Rey · learning without the model</span>
+  <h2>Now remove the rulebook. Can learners find the plan from experience?</h2>
+  <div class="row" style="flex:1">
+    <div class="card grow"><h3 class="blue">Monte Carlo control</h3><p class="lead" style="margin-top:8px">Play 500 days, then credit each choice with the return that followed. Update from the first 300 days.</p></div>
+    <div class="card grow"><h3 class="berry">SARSA</h3><p class="lead" style="margin-top:8px">Learn every day. Target uses the next action it actually takes (on-policy).</p><p class="small" style="margin-top:10px">Q ← Q + α(r + γQ(s′,a′) − Q)</p></div>
+    <div class="card grow"><h3 class="crust">Q-learning</h3><p class="lead" style="margin-top:8px">Learn every day. Target uses the best next action (off-policy).</p><p class="small" style="margin-top:10px">Q ← Q + α(r + γ max Q(s′,·) − Q)</p></div>
+  </div>
+  <div class="card dough"><div class="lead">All three written <b>from scratch in NumPy</b>. 1,000,000 days each, ε from 1.0 to 0.05, α = 0.1, 5 seeds. Every checkpoint is graded <b>exactly</b> against the perfect plan.</div></div>
+  <aside class="notes">
+    <h4>Rey · about 1:00</h4>
+    <ul><li>Same Bellman idea, three ways to estimate it. MC waits for the end of an episode; SARSA and Q-learning bootstrap.</li>
+    <li>Exploring starts for MC: uniform state and uniform first action. 500-day episodes, update the first 300 so each return sees at least 200 future days.</li>
+    <li>Grading is exact: for each checkpoint's greedy policy we compute its true discounted value with the model, so there is no simulation noise in the curves.</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Rey" data-time="1:30">
+  <span class="chip"><b>R</b>Rey · E2</span>
+  <h2>Q-learning gets within a few percent. The others lag.</h2>
+  <div class="row" style="flex:1; gap:22px">
+    <div class="card" style="flex:1; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">Oldest first</h3><div id="e2F"></div></div>
+    <div class="card" style="flex:1; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">Freshest first</h3><div id="e2L"></div></div>
+  </div>
+  <div class="row" style="align-items:center; gap:30px">
+    <div class="legend"><span><i style="background:var(--crust)"></i>Q-learning</span><span><i style="background:var(--berry)"></i>SARSA</span><span><i style="background:var(--blue)"></i>Monte Carlo</span></div>
+    <div class="small grow" id="e2note"></div>
+  </div>
+  <div class="src">Source: results/E2_tabular_main.npz · gap = how far the greedy policy's value is below the perfect plan, % of mean V*, mean ± 95% CI over 5 seeds</div>
+  <aside class="notes">
+    <h4>Rey · about 1:30</h4>
+    <ul><li>Final gaps after 1M days: Q-learning 2.5% (oldest first) and 3.6% (freshest). SARSA 19.8% and 13.2%. Monte Carlo 42% and 64%.</li>
+    <li>Step size matters a lot. A decaying step (1/N^0.6) helps MC and SARSA but makes Q-learning worse (8.1% and 6.9%).</li>
+    <li>Monte Carlo is noisy: one unlucky 500-day story misleads it. This is expected.</li>
+    <li>Hold back on explaining why Q-learning wins here: we did not test the reason.</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Rey" data-time="1:00">
+  <span class="chip"><b>R</b>Rey · E3</span>
+  <h2>Where do the mistakes sit?</h2>
+  <div class="row" style="flex:1; gap:26px">
+    <div class="card" style="flex:1.6; padding:14px"><div id="e3chart"></div></div>
+    <div class="col" style="flex:1; gap:16px">
+      <div class="card butter"><div class="lead">The <b>10 worst shelves out of 121</b> carry <b id="e3rng"></b> of each learner's total shortfall.</div></div>
+      <div class="card"><div class="lead">The shortfall is concentrated, not spread out.</div></div>
+      <p class="small">Each mistake is weighted by how often the learned policy actually visits that shelf (exact discounted occupancy). The parts add up to the exact gap.</p>
+    </div>
+  </div>
+  <div class="src">Source: results/E3_discounted_occupancy.npz · mean over 5 seeds, three learners, both customer types</div>
+  <aside class="notes">
+    <h4>Rey · about 1:00</h4>
+    <ul><li>Shelves sorted worst first; the curve is the running share of the total gap. It climbs steeply: ten shelves explain 77% to 99%.</li>
+    <li>Good news: learners are right almost everywhere. Bad news: a handful of shelves cost nearly everything, so the average hides the problem.</li>
+    <li>The decomposition adds up to the exact gap to about 10⁻¹¹, which is how we know the accounting is right.</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Rey" data-time="1:15">
+  <span class="chip"><b>R</b>Rey · E7</span>
+  <h2>Does the learner need to know how old each loaf is?</h2>
+  <div class="row" style="flex:1; gap:22px">
+    <div class="card" style="flex:1; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">Oldest first</h3><div id="e7F"></div></div>
+    <div class="card" style="flex:1; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">Freshest first</h3><div id="e7L"></div></div>
+  </div>
+  <div class="row" style="align-items:center; gap:30px">
+    <div class="legend"><span><i style="background:var(--crust)"></i>sees ages</span><span><i style="background:var(--ink)"></i>sees only the total</span></div>
+    <div class="card butter grow" style="padding:12px 20px"><div class="lead" style="font-size:22px"><b>Hypothesis not supported.</b> The total-only learner keeps up; the difference is within luck.</div></div>
+  </div>
+  <div class="src">Source: results/E7_representation_main.npz · Q-learning, 1,000,000 days, 5 seeds · 95% range of the difference includes 0 in both cases</div>
+  <aside class="notes">
+    <h4>Rey · about 1:15</h4>
+    <ul><li>We expected age to matter under freshest-first customers, where the perfect plan depends on the age mix. After 1M days it does not show.</li>
+    <li>Final gaps: sees ages 2.5% and 3.6%; total only 1.7% and 3.2%. The 95% range of the difference is about −0.9 to +2.7 points (oldest first) and −0.4 to +1.4 (freshest first): it includes zero.</li>
+    <li>Be honest: this is a negative result at this amount of practice, with 5 seeds. We do not claim age never matters. A smaller table is faster to learn, which may be one reason; untested.</li></ul>
+  </aside>
+</section>
+
+<!-- ============================ MARCOS ============================ -->
+<section class="slide" data-who="Marcos" data-time="1:15">
+  <span class="chip"><b>M</b>Marcos · E5</span>
+  <h2>Where do the exact and tabular methods break?</h2>
+  <div class="row" style="flex:1; gap:26px">
+    <div class="card" style="flex:1.35; padding:14px"><div id="e5chart"></div></div>
+    <div class="col" style="flex:1; gap:14px">
+      <div class="card"><h3>Exact (DP)</h3><div class="lead" style="margin-top:6px">Each extra day multiplies the shelves by 11. At 6 days: <b id="e5dp6"></b> and <b id="e5mb6"></b> of memory.</div></div>
+      <div class="card"><h3>Q-learning</h3><div class="lead" style="margin-top:6px">Time barely changes, but quality does: <b id="e5g"></b> short, and at 6 days it has met only <b id="e5c"></b> of the shelves.</div></div>
+    </div>
+  </div>
+  <div class="src">Source: results/E5_dp_scaling.json, E5_ql_summary.npz · the two were measured on different computers: compare trends, not seconds</div>
+  <aside class="notes">
+    <h4>Marcos · about 1:15</h4>
+    <ul><li>m is the shelf life in days; states = 11^(m−1): 121, 1,331, 14,641, 161,051 at m=3 to 6; about 19 million at m=8.</li>
+    <li>Exact method: build plus solve goes from 0.1 s (3 days) to 212 s (6 days); peak memory 1.5 GB at 6 days. A plain table at 6 days would be 2.3 TB; sparse matrices make it fit.</li>
+    <li>Q-learning: about 30 s for 1M days at every m, but at 5 and 6 days it is worse (about 7% short) and no run at 5 days ends within 6%. The state space is too big for a table to be filled.</li>
+    <li>Caveat on the slide: Rey's timings and memory come from another machine, so only the shape of the curves is comparable. We measured up to 6 days only: anything beyond is arithmetic (11 times more shelves per day), not a measurement.</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Marcos" data-time="1:15">
+  <span class="chip"><b>M</b>Marcos · DQN at 3 days</span>
+  <h2>Deep Q-learning wobbled. Why?</h2>
+  <div class="row" style="flex:1; gap:26px">
+    <div class="card" style="flex:1.3; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">Freshest first, gap to the perfect plan</h3><div id="m6chart"></div>
+      <div class="legend" style="margin:4px 0 0 8px"><span><i style="background:var(--gone)"></i>first try</span><span><i style="background:var(--fresh)"></i>with the two fixes</span><span><i style="background:var(--ink); height:3px"></i>best simple rule (dotted)</span></div></div>
+    <div class="col" style="flex:1; gap:12px">
+      <div class="card"><div class="small"><b>Why:</b> the best and second-best order differ by only 0.03% to 0.3% of the value, and its estimates were still drifting upward, so noise flipped its choices.</div></div>
+      <div class="card butter"><div class="small" style="color:var(--ink)"><b>Fix:</b> shift rewards so values start near zero, and let the learning rate decay to zero.</div></div>
+      <div class="card"><div class="lead">Final gap: <b id="m6f"></b><br>Average over the last third: <b id="m6l"></b></div></div>
+    </div>
+  </div>
+  <div class="src">Source: results/M6_dqn_fixes.npz · Stable-Baselines3 DQN, 5 seeds · the learning rate reaches zero at the end, which flatters the final number</div>
+  <aside class="notes">
+    <h4>Marcos · about 1:15</h4>
+    <ul><li>First try (E6a): final gap 3.8% (oldest first) and 4.3% (freshest), oscillating. We compared its Q-values with the exact Q* every 20k steps.</li>
+    <li>Two causes: action gaps tiny compared with the value level (about 1,400 to 1,700), and estimates still climbing from zero.</li>
+    <li>Fix: subtract the best rule's daily reward (policy unchanged) plus a linearly decaying learning rate. Final gaps become 0.35% and 0.22%. Be careful: the last-third average is 0.65% and 0.86%, a fairer number.</li>
+    <li>Still not perfect: near-tied orders keep flipping (38% and 16% of shelves between checkpoints), though now they cost little.</li>
+    <li>These DQN runs were done by one person (5 seeds); nobody has re-run them.</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Marcos" data-time="1:00">
+  <span class="chip"><b>M</b>Marcos · E6b</span>
+  <h2>No perfect plan at 8 days. Does DQN win?</h2>
+  <div class="row" style="flex:1; gap:26px">
+    <div class="card" style="flex:1.2; padding:14px"><div id="e6bchart"></div></div>
+    <div class="col" style="flex:1; gap:14px">
+      <div class="card butter"><div class="lead"><b>Freshest first:</b> DQN beats the best rule on all 5 runs, <b id="e6bl"></b> reward per day.</div></div>
+      <div class="card"><div class="lead"><b>Oldest first:</b> slightly behind, <b id="e6bf"></b>. Expected: the rule is already optimal there.</div></div>
+      <p class="small">About 19 million shelves. 500,000 days of practice. Same customers for DQN and rule: 20 × 1,000 days.</p>
+    </div>
+  </div>
+  <div class="src">Source: results/E6b_dqn_m8.json · mean difference in reward per day with 95% range · the rule's level and DQN's checkpoint were chosen on other customers</div>
+  <aside class="notes">
+    <h4>Marcos · about 1:00</h4>
+    <ul><li>Freshest first: DQN +0.19 reward per day (±0.04), about +1.1%, with less waste (0.6% against 0.8%) and more customers served (96.1% against 94.9%).</li>
+    <li>Careful on money: real profit is slightly lower for DQN under freshest-first (17.64 against 17.69). The reward includes the waste and lost-sale penalties.</li>
+    <li>Oldest first: DQN ends 0.06 behind (±0.02). Not a surprise.</li>
+    <li>One run of the experiment, one person, 5 seeds; the practice curve was still rising when we stopped.</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Marcos" data-time="0:40">
+  <span class="chip"><b>M</b>Marcos · reality check</span>
+  <h2>Do real bread customers look like Poisson(5)?</h2>
+  <div class="row" style="flex:1; gap:26px">
+    <div class="card" style="flex:1.3; padding:14px"><div id="m2chart"></div>
+      <div class="legend" style="margin:4px 0 0 8px"><span><i style="background:var(--dough); height:12px"></i>real days</span><span><i style="background:var(--crust)"></i>Poisson</span><span><i style="background:var(--blue)"></i>negative binomial</span></div></div>
+    <div class="col compact" style="flex:1; gap:12px">
+      <div class="card"><div class="lead">One bread item, one store, <b id="m2d"></b> days of 2017 sales. Mean <b id="m2l"></b> a day (we assume 5).</div></div>
+      <div class="card"><div class="lead">The variance is <b id="m2v"></b>× the mean (Poisson: exactly 1×). More than 10 loaves on <b class="bad" id="m2o"></b> of days, against <b id="m2p"></b> for Poisson.</div></div>
+      <div class="card butter"><div class="lead"><b>Decision:</b> keep λ = 5. Every result uses it.</div></div>
+    </div>
+  </div>
+  <div class="src">Source: results/M2_demand_fit.json, data/favorita_store51_item153398_2017.csv · sales are not demand: empty shelves hide the true demand</div>
+  <aside class="notes">
+    <h4>Marcos · about 40 s</h4>
+    <ul><li>Kaggle Favorita, store 51, bakery item 153398, 226 days, sold every day, closest to 5 a day.</li>
+    <li>Poisson fit: λ=5.83. Variance over mean 1.75, so over-dispersed; the negative binomial fits better (lower AIC). Weekday matters too, from 4.6 on Thursdays to 7.3 on Wednesdays.</li>
+    <li>Why we kept λ=5: all earlier results use it; switching means reruns and a change to shared code. We use the fit as a reality check and for the Q&A.</li>
+    <li>Limits: sales understate demand when the shelf is empty; we chose a product that sold every day, so it is probably steadier than most.</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Marcos" data-time="0:40">
+  <span class="chip"><b>M</b>Marcos · takeaways</span>
+  <h2>What we learned</h2>
+  <div class="row" style="flex:1">
+    <div class="card grow"><h3 class="good">Found</h3><ul class="tk" style="margin-top:6px"><li>Simple rule: optimal for oldest-first, 4.7% short for freshest-first.</li><li>Q-learning gets within 2.5% to 3.6% on the small shop.</li><li>Pricing waste into the plan cut binned bread from 4.9% to 2.1% with no loss of real profit (E8).</li><li>Exact solving took 212 s at 6 days, 11× more shelves per day; at 8 days DQN beat the best rule for freshest-first customers.</li></ul></div>
+    <div class="card grow"><h3 class="bad">Did not work</h3><ul class="tk" style="margin-top:6px"><li>Age information did not help (E7).</li><li>Monte Carlo and SARSA are far off; step size changes everything.</li><li>DQN first wobbled, and is still not steady.</li></ul></div>
+    <div class="card grow butter"><h3>Be careful</h3><ul class="tk" style="margin-top:6px"><li>5 seeds; DQN results run by one person.</li><li>Poisson(5) is an assumption; real sales are more variable.</li><li>The memory and time comparisons come from different computers.</li></ul></div>
+  </div>
+  <aside class="notes">
+    <h4>Marcos · about 40 s</h4>
+    <ul><li>Close with the storyline: when does a smart policy beat the rule of thumb, and can RL find it without the model? Sometimes yes (freshest-first), and it gets harder as the shop grows.</li>
+    <li>Name the failures as findings: E7 negative, DQN instability and its diagnosis, the scaling wall.</li>
+    <li>Thank the room, then go to questions. Backup slides after the last one if asked.</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="All" data-time="Q&A">
+  <div class="col" style="flex:1; justify-content:center; gap:20px">
+    <h1>Questions?</h1>
+    <p class="sub">The code, results and a web page with everything:</p>
+    <div class="card" style="align-self:flex-start"><div class="lead">github.com/shouvikantu/BinOS</div></div>
+    <p class="small">Shouvik · Rey · Marcos · RL course project, December 2026</p>
+  </div>
+  <aside class="notes"><h4>Q&A</h4><ul><li>Backup slides follow (press the right arrow): limits, how we grade, what we tested.</li><li>Write down every question asked: we need them for the report.</li></ul></aside>
+</section>
+
+<!-- ============================ BACKUP ============================ -->
+<section class="slide" data-who="Backup" data-time="backup">
+  <span class="chip"><b>B</b>Backup · limits</span>
+  <h2>What we cannot claim</h2>
+  <div class="card"><ul>
+    <li>All learning results use <b>5 seeds</b>; the DQN results were run by <b>one person</b>.</li>
+    <li>The shop is small and simple: Poisson demand, no lead time, one product. Real sales are about 1.75× more variable than Poisson.</li>
+    <li>The age question (E7) is <b>inconclusive at 1,000,000 days</b>, not settled.</li>
+    <li>Exact-method cost was measured up to <b>6 days</b>; beyond that is arithmetic. Q-learning and the exact method were timed on <b>different computers</b>.</li>
+    <li>The optional experiments (step size and exploration sweep, mixed customers, robustness to demand) are not done.</li></ul></div>
+  <aside class="notes"><h4>Backup</h4><ul><li>Use this if asked "how sure are you?"</li></ul></aside>
+</section>
+
+<section class="slide" data-who="Backup" data-time="backup">
+  <span class="chip"><b>B</b>Backup · grading</span>
+  <h2>How we judge a policy</h2>
+  <div class="row" style="flex:1; gap:26px">
+    <div class="card grow"><h3>Exactly, not by simulation</h3><p class="lead" style="margin-top:8px">For any learned greedy policy π we compute its true discounted value V<sup>π</sup> with the exact model. The gap is the mean of V* − V<sup>π</sup> over all start shelves, shown as % of the mean V*.</p></div>
+    <div class="card grow"><h3>Two kinds of number</h3><p class="lead" style="margin-top:8px"><b>Reward</b> (what the learner maximises) includes the waste and lost-sale penalties. <b>Profit</b> is money only. We never judge a plan by the reward it was trained on.</p></div>
+    <div class="card grow"><h3>Choices</h3><p class="lead" style="margin-top:8px">γ = 0.99 (horizon about 100 days). 500-day Monte Carlo episodes, update the first 300. Demand cut off at 30 (error below 10⁻⁹).</p></div>
+  </div>
+  <aside class="notes"><h4>Backup</h4><ul><li>Use if asked about the optimality gap or truncation.</li></ul></aside>
+</section>
+
+<section class="slide" data-who="Backup" data-time="backup">
+  <span class="chip"><b>B</b>Backup · testing</span>
+  <h2>Why trust the numbers?</h2>
+  <div class="card"><ul>
+    <li><b>154 automated checks</b>: days worked out by hand, simulated days compared with the exact odds, exact scores compared with simulated shop years.</li>
+    <li>We broke the code on purpose 18 times to see whether the checks noticed. Three slipped through at first (the log has the detail).</li>
+    <li>Results are saved with their settings and the commit hash. Shouvik re-ran Rey's experiments on another computer: policies identical, numbers equal to rounding.</li>
+    <li>The phone game and the Python code give the same scores (126 and 130 for the game's week).</li></ul></div>
+  <aside class="notes"><h4>Backup</h4><ul><li>Use if asked about validation.</li></ul></aside>
+</section>
+
+</div>
+
+<div id="hud"><button id="prev">◀</button><span id="who"></span><span id="count"></span><div id="bar"><i></i></div><span id="timer">0:00</span><button id="tbtn">Timer</button><button id="nbtn">Notes</button><button id="next">▶</button></div>
+<div id="notes"></div>
+
+<script>
+/*DATA-START*/
+window.DATA = {"sources":{"e1":"results/E1_dp.json, E1_dp.npz","e8":"results/E8_waste.json","g1":"results/G1_game_week.json","e2":"results/E2_tabular_main.npz, QL/SARSA/MC_stability.npz","e3":"results/E3_discounted_occupancy.npz","e7":"results/E7_representation_main.npz","e5":"results/E5_dp_scaling.json, results/E5_ql_summary.npz","m6":"results/M6_dqn_fixes.npz, M6_dqn_fixes.json","e6b":"results/E6b_dqn_m8.json","m2":"results/M2_demand_fit.json, data/favorita_store51_item153398_2017.csv"},"e1":{"FIFO":{"opt":[8,7,6,5,4,3,2,1,0,0,0,7,6,5,4,3,2,1,0,0,0,0,6,5,4,3,2,1,0,0,0,0,0,5,4,3,2,1,0,0,0,0,0,0,4,3,2,1,0,0,0,0,0,0,0,3,2,1,0,0,0,0,0,0,0,0,2,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"rule":[8,7,6,5,4,3,2,1,0,0,0,7,6,5,4,3,2,1,0,0,0,0,6,5,4,3,2,1,0,0,0,0,0,5,4,3,2,1,0,0,0,0,0,0,4,3,2,1,0,0,0,0,0,0,0,3,2,1,0,0,0,0,0,0,0,0,2,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"optAvg":17.35,"ruleAvg":17.35,"S":8,"gapPct":0.0,"viIter":2576,"viSec":0.048,"piIter":5,"piSec":0.008,"waste":{"optimal":0.5,"rule":0.5}},"LIFO":{"opt":[8,6,4,3,2,1,0,0,0,0,0,4,3,2,1,0,0,0,0,0,0,0,3,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"rule":[6,5,4,3,2,1,0,0,0,0,0,5,4,3,2,1,0,0,0,0,0,0,4,3,2,1,0,0,0,0,0,0,0,3,2,1,0,0,0,0,0,0,0,0,2,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"optAvg":14.39,"ruleAvg":13.71,"S":6,"gapPct":4.7,"viIter":2558,"viSec":0.047,"piIter":5,"piSec":0.007,"waste":{"optimal":2.8,"rule":4.2}}},"e8":{"FIFO":[{"w":0.0,"profit":17.83,"waste":0.46,"fill":97.6},{"w":2.0,"profit":17.83,"waste":0.46,"fill":97.6},{"w":5.0,"profit":17.83,"waste":0.46,"fill":97.6},{"w":10.0,"profit":17.83,"waste":0.46,"fill":97.6},{"w":20.0,"profit":17.83,"waste":0.46,"fill":97.6}],"LIFO":[{"w":0.0,"profit":16.26,"waste":4.86,"fill":93.5},{"w":2.0,"profit":16.39,"waste":3.82,"fill":92.3},{"w":5.0,"profit":16.43,"waste":2.78,"fill":90.7},{"w":10.0,"profit":16.46,"waste":2.06,"fill":88.9},{"w":20.0,"profit":16.21,"waste":1.04,"fill":86.0}],"ref":{"profit":16.48,"waste":2.53,"fill":89.8}},"g1":{"fixed":{"demands":[7,6,5,4,4,5,4],"start":[2,3],"issuing":"LIFO","rule_score":126.0,"rule_orders":[1,6,6,5,4,5,6],"perfect_score":130.0,"perfect_orders":[0,8,4,4,8,2,4]},"random":{"n_weeks":3000,"seed0":0,"rule_wins":1276,"perfect_wins":1673,"ties":51,"mean_rule":109.4605,"mean_perfect":112.82666666666667}},"e2":{"FIFO":{"steps":[0,20000,40000,60000,80000,100000,120000,140000,160000,180000,200000,220000,240000,260000,280000,300000,320000,340000,360000,380000,400000,420000,440000,460000,480000,500000,520000,540000,560000,580000,600000,620000,640000,660000,680000,700000,720000,740000,760000,780000,800000,820000,840000,860000,880000,900000,920000,940000,960000,980000,1000000],"Q-learning":{"mean":[181.29,31.83,31.61,23.62,18.79,18.04,13.12,12.39,11.93,11.52,9.04,5.78,7.43,6.16,5.56,5.19,4.92,4.67,3.93,4.09,5.13,3.03,3.09,3.37,3.29,5.87,3.43,2.33,2.87,4.46,4.12,3.11,2.56,3.15,3.1,3.28,3.26,2.94,3.2,3.34,2.57,2.8,3.02,3.8,3.28,2.67,2.47,3.03,2.69,4.32,2.55],"ci":[0.0,8.81,10.98,8.33,1.78,7.27,2.3,2.82,0.55,2.93,4.26,1.94,1.93,1.79,3.08,1.85,1.53,1.89,2.67,1.47,2.89,2.03,1.42,1.67,1.25,4.15,0.89,1.29,1.06,1.95,1.36,2.17,0.43,1.0,1.89,1.77,2.64,1.42,1.46,1.42,1.03,2.0,1.34,2.21,2.17,0.64,1.45,1.18,2.27,2.61,1.49],"final":2.5},"SARSA":{"mean":[181.29,13.48,13.88,14.32,23.05,13.13,20.42,15.99,16.61,25.81,26.63,16.36,23.38,25.06,28.78,23.6,25.93,23.69,21.37,35.18,27.44,26.22,25.47,27.3,28.15,24.03,22.39,25.98,24.41,20.93,23.44,21.37,27.05,19.82,22.48,17.65,21.57,21.65,27.18,21.4,24.99,19.79,20.65,18.02,20.29,18.25,23.06,21.66,19.58,22.13,19.8],"ci":[0.0,6.31,5.12,7.1,11.11,6.47,9.4,5.59,5.99,21.33,11.29,18.26,14.34,11.33,21.16,13.22,14.47,8.87,2.26,20.65,3.56,12.07,10.17,4.61,8.33,6.96,3.32,3.24,9.61,7.57,5.13,4.67,4.82,7.62,11.29,8.56,2.72,9.92,10.03,8.45,11.2,10.01,3.05,7.89,5.32,8.58,4.52,4.44,8.47,4.83,4.22],"final":19.8},"Monte Carlo":{"mean":[181.29,27.3,24.77,50.8,33.42,68.17,61.31,21.99,42.63,19.74,54.22,19.03,28.92,59.37,24.56,18.31,23.96,89.05,23.24,38.19,23.78,30.18,27.84,27.26,48.93,26.52,18.87,20.89,30.15,20.31,22.18,17.75,20.94,20.47,17.13,15.96,14.44,22.94,18.17,52.11,17.19,15.31,27.57,30.82,25.29,23.21,22.81,19.04,23.83,21.0,41.95],"ci":[0.0,11.56,13.41,58.72,45.21,82.98,77.31,11.04,59.24,8.88,60.94,4.76,13.37,80.04,10.24,8.09,14.38,77.42,12.15,29.18,7.49,16.92,6.68,5.46,62.66,8.44,6.13,7.55,9.07,5.56,7.66,7.17,11.88,8.3,3.73,5.87,5.98,8.24,4.65,60.53,8.38,4.12,15.77,37.29,9.72,7.98,5.98,10.72,8.98,7.1,65.18],"final":42.0}},"LIFO":{"steps":[0,20000,40000,60000,80000,100000,120000,140000,160000,180000,200000,220000,240000,260000,280000,300000,320000,340000,360000,380000,400000,420000,440000,460000,480000,500000,520000,540000,560000,580000,600000,620000,640000,660000,680000,700000,720000,740000,760000,780000,800000,820000,840000,860000,880000,900000,920000,940000,960000,980000,1000000],"Q-learning":{"mean":[199.85,31.95,22.89,18.49,13.68,12.75,15.04,7.57,6.55,6.18,5.29,5.19,5.46,4.42,3.87,5.62,4.81,5.4,5.8,5.42,5.19,4.59,5.87,6.55,4.64,6.87,4.93,5.25,3.79,3.76,4.94,5.11,3.04,3.42,5.3,4.02,5.21,2.84,4.65,4.01,4.4,2.94,3.57,3.46,3.33,3.3,2.61,5.11,5.29,6.38,3.64],"ci":[0.0,14.95,14.27,5.89,2.64,2.58,13.52,5.64,1.13,2.32,2.05,2.81,2.45,0.9,0.83,1.58,1.84,2.28,1.7,1.33,1.69,2.2,3.41,2.59,2.27,5.46,3.47,3.21,1.34,2.12,3.16,4.74,2.42,1.92,3.04,2.1,5.09,1.62,2.52,2.37,1.99,2.11,1.57,2.01,1.54,2.02,1.26,3.94,2.44,4.82,1.42],"final":3.6},"SARSA":{"mean":[199.85,8.37,8.0,12.76,9.43,8.26,7.09,8.04,20.91,8.12,12.65,11.53,17.06,18.81,26.15,28.23,19.38,25.41,17.62,31.32,16.23,21.1,17.54,19.45,25.58,21.11,22.28,25.04,21.92,20.11,27.0,18.52,23.8,23.21,24.41,20.33,18.96,20.3,17.79,17.83,18.28,20.27,19.52,15.61,17.24,21.52,16.94,20.63,20.42,18.69,13.2],"ci":[0.0,4.41,2.9,11.95,6.92,6.06,6.46,5.15,28.37,4.61,14.87,7.42,12.86,14.17,27.53,27.33,14.17,17.84,11.37,25.57,12.37,10.94,13.57,11.83,17.63,5.46,8.49,14.25,7.09,10.45,10.36,13.51,12.05,11.41,5.83,9.03,8.28,3.52,6.85,3.77,9.49,5.04,5.36,9.9,8.34,6.64,6.94,5.28,10.45,5.59,5.22],"final":13.2},"Monte Carlo":{"mean":[199.85,35.35,55.53,67.45,42.4,29.08,30.9,47.07,41.66,34.61,72.11,36.98,43.88,32.1,49.22,51.87,36.31,41.44,42.66,82.14,44.0,75.78,40.97,35.98,44.17,35.65,39.64,38.53,27.26,39.56,40.21,30.9,75.3,61.54,38.55,36.12,34.42,65.88,46.6,37.08,34.88,34.94,54.92,36.6,38.95,50.75,43.12,32.97,36.45,36.04,64.03],"ci":[0.0,7.0,34.81,62.85,20.01,15.72,11.82,39.98,10.64,15.61,89.44,17.13,12.64,11.22,33.11,26.43,11.14,13.56,16.62,91.93,16.79,87.72,9.67,12.17,26.87,19.95,10.06,7.11,9.11,21.46,26.83,12.82,87.54,48.52,5.99,13.19,13.97,61.76,14.15,10.76,5.59,19.15,35.99,21.6,19.41,35.7,24.06,4.18,4.66,8.43,94.78],"final":64.0}}},"e2adaptive":{"FIFO":{"Q-learning":8.1,"SARSA":14.1,"Monte Carlo":7.5},"LIFO":{"Q-learning":6.9,"SARSA":9.0,"Monte Carlo":11.3}},"e3":{"FIFO":{"Q-learning":{"cum":[0.403,0.57,0.656,0.722,0.78,0.825,0.855,0.878,0.898,0.914,0.927,0.939,0.947,0.955,0.961,0.967,0.971,0.976,0.979,0.982,0.985,0.987,0.988,0.99,0.992,0.993,0.994,0.995,0.995,0.996,0.997,0.997,0.997,0.998,0.998,0.998,0.998,0.999,0.999,0.999,0.999,0.999,0.999,0.999,0.999,0.999,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"top10":0.914},"SARSA":{"cum":[0.454,0.664,0.809,0.888,0.925,0.951,0.966,0.976,0.984,0.989,0.992,0.994,0.995,0.996,0.997,0.998,0.998,0.998,0.999,0.999,0.999,0.999,0.999,0.999,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"top10":0.989},"Monte Carlo":{"cum":[0.393,0.513,0.589,0.629,0.662,0.693,0.721,0.746,0.768,0.785,0.801,0.816,0.829,0.84,0.85,0.86,0.868,0.875,0.882,0.889,0.895,0.901,0.906,0.911,0.916,0.921,0.925,0.929,0.933,0.937,0.94,0.943,0.946,0.949,0.952,0.955,0.957,0.96,0.962,0.964,0.966,0.968,0.969,0.971,0.973,0.974,0.975,0.977,0.978,0.979,0.98,0.981,0.982,0.983,0.984,0.985,0.985,0.986,0.987,0.988,0.988,0.989,0.99,0.99,0.991,0.991,0.992,0.992,0.993,0.993,0.994,0.994,0.995,0.995,0.995,0.996,0.996,0.996,0.997,0.997,0.997,0.997,0.998,0.998,0.998,0.998,0.998,0.999,0.999,0.999,0.999,0.999,0.999,0.999,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"top10":0.785}},"LIFO":{"Q-learning":{"cum":[0.298,0.431,0.512,0.579,0.64,0.69,0.722,0.747,0.766,0.781,0.792,0.803,0.813,0.822,0.831,0.839,0.846,0.854,0.861,0.868,0.875,0.881,0.887,0.893,0.899,0.904,0.909,0.914,0.918,0.923,0.926,0.93,0.934,0.938,0.941,0.944,0.947,0.95,0.953,0.956,0.958,0.961,0.963,0.966,0.968,0.97,0.972,0.974,0.975,0.977,0.979,0.981,0.982,0.984,0.985,0.987,0.988,0.989,0.99,0.991,0.992,0.993,0.994,0.994,0.995,0.996,0.996,0.997,0.998,0.998,0.999,0.999,0.999,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"top10":0.781},"SARSA":{"cum":[0.443,0.702,0.844,0.913,0.944,0.964,0.969,0.972,0.974,0.976,0.978,0.979,0.981,0.982,0.983,0.984,0.985,0.986,0.987,0.987,0.988,0.989,0.99,0.99,0.991,0.991,0.992,0.992,0.993,0.993,0.994,0.994,0.995,0.995,0.995,0.996,0.996,0.996,0.997,0.997,0.997,0.998,0.998,0.998,0.998,0.999,0.999,0.999,0.999,0.999,0.999,0.999,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"top10":0.976},"Monte Carlo":{"cum":[0.357,0.472,0.558,0.601,0.636,0.668,0.696,0.721,0.744,0.765,0.785,0.801,0.815,0.829,0.841,0.853,0.865,0.874,0.883,0.891,0.898,0.904,0.91,0.916,0.922,0.927,0.932,0.936,0.94,0.944,0.947,0.95,0.953,0.955,0.957,0.959,0.961,0.963,0.965,0.966,0.968,0.969,0.97,0.971,0.973,0.974,0.975,0.976,0.977,0.978,0.979,0.98,0.981,0.982,0.983,0.983,0.984,0.985,0.986,0.986,0.987,0.988,0.988,0.989,0.99,0.99,0.991,0.991,0.992,0.992,0.993,0.993,0.994,0.994,0.995,0.995,0.996,0.996,0.996,0.997,0.997,0.997,0.997,0.998,0.998,0.998,0.998,0.999,0.999,0.999,0.999,0.999,0.999,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"top10":0.765}}},"e7":{"FIFO":{"steps":[0,20000,40000,60000,80000,100000,120000,140000,160000,180000,200000,220000,240000,260000,280000,300000,320000,340000,360000,380000,400000,420000,440000,460000,480000,500000,520000,540000,560000,580000,600000,620000,640000,660000,680000,700000,720000,740000,760000,780000,800000,820000,840000,860000,880000,900000,920000,940000,960000,980000,1000000],"age":{"mean":[181.29,31.83,31.61,23.62,18.79,18.04,13.12,12.39,11.93,11.52,9.04,5.78,7.43,6.16,5.56,5.19,4.92,4.67,3.93,4.09,5.13,3.03,3.09,3.37,3.29,5.87,3.43,2.33,2.87,4.46,4.12,3.11,2.56,3.15,3.1,3.28,3.26,2.94,3.2,3.34,2.57,2.8,3.02,3.8,3.28,2.67,2.47,3.03,2.69,4.32,2.55],"ci":[0.0,8.81,10.98,8.33,1.78,7.27,2.3,2.82,0.55,2.93,4.26,1.94,1.93,1.79,3.08,1.85,1.53,1.89,2.67,1.47,2.89,2.03,1.42,1.67,1.25,4.15,0.89,1.29,1.06,1.95,1.36,2.17,0.43,1.0,1.89,1.77,2.64,1.42,1.46,1.42,1.03,2.0,1.34,2.21,2.17,0.64,1.45,1.18,2.27,2.61,1.49]},"total":{"mean":[181.29,20.27,8.39,5.71,4.41,6.13,2.64,3.79,3.06,2.78,3.46,3.97,3.38,3.52,6.4,3.97,4.41,7.0,7.79,6.12,4.57,4.25,2.68,6.5,5.14,3.22,2.25,3.07,0.95,2.77,2.78,3.66,2.46,2.44,5.77,6.91,5.53,3.43,2.4,4.99,2.58,3.03,3.02,4.82,6.46,1.98,1.66,5.34,4.21,7.37,1.67],"ci":[0.0,16.63,5.29,3.11,1.93,4.52,0.79,1.31,1.95,0.89,1.98,3.86,3.35,2.34,5.29,1.73,2.46,5.57,3.74,4.87,3.56,1.02,1.08,5.67,6.46,2.05,1.85,4.0,0.65,2.51,1.65,3.2,2.62,1.56,6.56,9.5,4.85,1.7,1.13,4.15,2.12,2.58,2.66,9.3,3.26,0.67,0.56,5.53,5.4,12.8,1.01]},"ageFinal":2.5,"totalFinal":1.7,"diffMean":0.88,"diffLo":-0.92,"diffHi":2.67},"LIFO":{"steps":[0,20000,40000,60000,80000,100000,120000,140000,160000,180000,200000,220000,240000,260000,280000,300000,320000,340000,360000,380000,400000,420000,440000,460000,480000,500000,520000,540000,560000,580000,600000,620000,640000,660000,680000,700000,720000,740000,760000,780000,800000,820000,840000,860000,880000,900000,920000,940000,960000,980000,1000000],"age":{"mean":[199.85,31.95,22.89,18.49,13.68,12.75,15.04,7.57,6.55,6.18,5.29,5.19,5.46,4.42,3.87,5.62,4.81,5.4,5.8,5.42,5.19,4.59,5.87,6.55,4.64,6.87,4.93,5.25,3.79,3.76,4.94,5.11,3.04,3.42,5.3,4.02,5.21,2.84,4.65,4.01,4.4,2.94,3.57,3.46,3.33,3.3,2.61,5.11,5.29,6.38,3.64],"ci":[0.0,14.95,14.27,5.89,2.64,2.58,13.52,5.64,1.13,2.32,2.05,2.81,2.45,0.9,0.83,1.58,1.84,2.28,1.7,1.33,1.69,2.2,3.41,2.59,2.27,5.46,3.47,3.21,1.34,2.12,3.16,4.74,2.42,1.92,3.04,2.1,5.09,1.62,2.52,2.37,1.99,2.11,1.57,2.01,1.54,2.02,1.26,3.94,2.44,4.82,1.42]},"total":{"mean":[199.85,16.27,12.52,9.35,5.38,5.61,5.88,4.93,8.25,8.9,10.31,7.62,10.15,7.27,9.02,8.01,9.06,6.3,7.84,4.71,8.59,5.24,9.73,6.85,7.05,4.66,4.04,4.64,7.24,10.36,5.78,5.62,4.26,7.97,5.91,5.31,4.3,5.27,5.34,8.56,5.54,2.8,10.68,5.03,6.65,3.82,5.63,9.86,4.5,6.68,3.15],"ci":[0.0,12.42,13.54,7.23,1.18,2.59,3.83,2.2,3.67,5.89,7.61,3.6,5.67,5.09,6.71,5.01,7.48,2.71,4.13,1.46,5.33,4.76,10.38,3.64,5.05,1.6,2.98,2.4,6.12,14.95,5.23,3.18,1.86,8.8,4.05,4.74,2.16,2.56,5.03,5.12,1.91,0.45,12.46,3.35,2.31,1.52,4.66,11.47,2.03,4.91,1.33]},"ageFinal":3.6,"totalFinal":3.2,"diffMean":0.49,"diffLo":-0.38,"diffHi":1.36}},"e5":{"m":[2,3,4,5,6],"states":[11,121,1331,14641,161051],"dpSec":[0.02,0.11,1.2,15.01,212.16],"dpMB":[101,101,110,240,1512],"qlSec":[34.4,28.7,26.3,27.6,40.3],"qlMB":[99.0,99.0,102.0,112.0,137.0],"qlGapPct":[2.7,2.5,4.8,7.0,6.8],"qlCoverage":[100,100,100,91,30],"qlWithin":[5,5,4,0,1]},"m6":{"FIFO":{"steps":[0,10000,20000,30000,40000,50000,60000,70000,80000,90000,100000,110000,120000,130000,140000,150000,160000,170000,180000,190000,200000,210000,220000,230000,240000,250000,260000,270000,280000,290000,300000],"rule":-0.0,"baseline":{"mean":[108.95,3.62,2.73,3.1,5.75,4.33,5.63,5.36,6.16,3.9,4.32,4.82,4.98,4.16,3.47,5.02,3.36,6.3,5.79,4.68,8.57,5.27,6.04,5.92,5.56,2.74,3.23,7.22,5.95,4.66,3.76],"lo":[62.61,2.01,1.15,0.83,2.68,1.73,1.93,3.3,2.36,1.62,1.22,2.32,2.27,3.2,0.94,3.83,2.35,2.79,2.57,2.91,2.9,3.24,3.71,2.3,0.8,1.86,1.15,3.66,2.96,1.04,1.41],"hi":[141.33,6.17,6.01,6.82,8.88,8.95,14.4,9.15,11.5,5.16,8.08,7.91,10.94,4.86,4.91,6.6,4.6,9.13,8.96,7.65,13.71,7.33,8.55,11.05,14.3,4.23,6.0,10.02,7.81,12.66,8.44],"final":3.76,"last3":5.03},"both":{"mean":[108.95,3.05,2.35,1.59,1.88,2.17,2.3,1.99,1.46,1.1,2.24,1.11,2.2,1.39,1.43,1.23,1.07,1.45,0.87,1.63,0.83,0.93,0.81,0.58,0.8,0.69,0.59,0.43,0.41,0.97,0.35],"lo":[62.61,1.26,0.71,0.88,0.81,0.85,0.73,0.65,1.09,0.8,1.19,0.65,1.08,0.81,0.92,0.8,0.8,0.63,0.4,1.29,0.49,0.61,0.59,0.16,0.72,0.41,0.39,0.24,0.05,0.28,0.27],"hi":[141.33,5.78,4.56,2.99,2.53,3.37,3.87,3.84,2.03,1.72,4.61,1.56,4.33,1.84,2.44,1.81,1.28,2.38,1.43,2.52,1.29,1.35,1.35,1.0,0.89,1.15,0.85,0.58,0.77,1.95,0.43],"final":0.35,"last3":0.65},"churn":{"baseline":0.76,"both":0.38}},"LIFO":{"steps":[0,10000,20000,30000,40000,50000,60000,70000,80000,90000,100000,110000,120000,130000,140000,150000,160000,170000,180000,190000,200000,210000,220000,230000,240000,250000,260000,270000,280000,290000,300000],"rule":4.5,"baseline":{"mean":[125.1,4.6,3.03,3.91,3.54,5.43,5.12,4.98,5.82,6.95,3.66,9.65,4.54,3.56,3.1,8.33,4.51,5.83,5.21,5.33,2.86,5.14,6.08,3.29,4.94,3.99,5.32,4.61,4.13,4.4,4.27],"lo":[61.79,2.8,0.77,1.07,2.61,2.7,1.99,1.42,2.56,1.79,1.93,4.52,2.44,2.11,1.73,3.21,2.88,2.54,3.72,1.23,1.94,3.09,3.38,1.45,1.51,1.24,1.44,2.67,1.87,2.89,2.14],"hi":[200.25,10.4,5.41,6.94,4.02,11.26,7.77,11.32,10.65,11.91,4.86,27.47,8.28,5.55,4.63,12.01,8.35,9.74,7.0,14.22,3.31,8.4,9.59,8.35,12.33,5.58,12.15,7.51,9.43,7.0,5.65],"final":4.27,"last3":4.62},"both":{"mean":[125.1,2.63,3.07,1.84,1.48,2.09,1.53,1.64,1.63,1.41,1.4,1.51,2.59,0.76,1.52,0.72,0.96,1.24,0.82,1.11,0.68,2.1,0.61,1.28,0.99,0.76,0.5,0.53,0.82,0.81,0.22],"lo":[61.79,1.73,1.82,0.61,0.89,1.02,0.72,0.53,0.6,0.32,0.32,0.74,1.25,0.47,0.57,0.51,0.22,0.31,0.48,0.27,0.31,0.84,0.32,0.25,0.7,0.42,0.33,0.32,0.1,0.15,0.14],"hi":[200.25,3.42,4.45,3.11,1.87,3.77,2.79,3.04,3.49,4.05,2.96,3.2,3.91,1.02,3.27,1.11,1.54,2.02,1.48,1.61,1.19,3.64,1.22,3.45,1.5,1.71,0.66,1.3,2.81,2.95,0.3],"final":0.22,"last3":0.86},"churn":{"baseline":0.33,"both":0.16}}},"e6b":{"FIFO":{"S":9,"rule":{"reward":17.645,"profit":17.804,"waste_rate":0.0,"fill_rate":0.989},"dqn":{"reward":17.586,"profit":17.918,"waste_rate":0.0,"fill_rate":0.978},"diff":-0.059,"ci":0.023},"LIFO":{"S":7,"rule":{"reward":16.724,"profit":17.687,"waste_rate":0.008,"fill_rate":0.949},"dqn":{"reward":16.911,"profit":17.641,"waste_rate":0.006,"fill_rate":0.961},"diff":0.186,"ci":0.043}},"m2":{"days":226,"lam":5.83,"varOverMean":1.75,"k":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"obs":[0.0,0.0487,0.0929,0.1593,0.0752,0.115,0.1549,0.0708,0.0841,0.0708,0.0354,0.0398,0.0133,0.0221,0.0088,0.0,0.0088],"poisson":[0.0029,0.0172,0.05,0.0972,0.1415,0.165,0.1602,0.1334,0.0972,0.0629,0.0367,0.0194,0.0094,0.0042,0.0018,0.0007,0.0002],"nbinom":[0.0128,0.0429,0.0808,0.1129,0.1304,0.1316,0.1201,0.1012,0.0801,0.0601,0.0432,0.0299,0.02,0.013,0.0083,0.0051,0.0031],"weekday":{"Mon":5.8,"Tue":5.3,"Wed":7.3,"Thu":4.6,"Fri":5.7,"Sat":5.7,"Sun":6.4},"shareOver10":0.093,"poissonOver10":0.036,"aicPoisson":1180,"aicNB":1141}};
+/*DATA-END*/
+</script>
+<script>
+(function () {
+'use strict';
+var D = window.DATA, $ = function (id) { return document.getElementById(id); };
+var C = { ink: '#3a2314', crust: '#b9692b', berry: '#e0475b', blue: '#3d7ea6', fresh: '#2f9e5b', gone: '#d6453d', soon: '#e0961a', dough: '#f6dfb4', line: '#ecd9b3', muted: '#7a6350', butter: '#ffd23f', paper: '#fffaf0' };
+var NS = 'http://www.w3.org/2000/svg';
+function f(x, d) { return (+x).toFixed(d == null ? 1 : d); }
+function pct(x, d) { return f(x, d == null ? 1 : d) + '%'; }
+function setText(id, t) { var e = $(id); if (e) e.textContent = t; }
+
+/* ============ tiny SVG chart toolkit ============ */
+function svg(w, h, inner) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" style="display:block">' + inner + '</svg>'; }
+function scale(d0, d1, r0, r1, log) {
+  if (log) { d0 = Math.log10(d0); d1 = Math.log10(d1); }
+  return function (v) { if (log) v = Math.log10(v); return r0 + (v - d0) / (d1 - d0) * (r1 - r0); };
+}
+function axes(w, h, m, xs, ys, xt, yt, xl, yl, logY) {
+  var s = '';
+  yt.forEach(function (t) { var y = ys(t.v); s += '<line x1="' + m.l + '" x2="' + (w - m.r) + '" y1="' + y + '" y2="' + y + '" stroke="' + C.line + '" stroke-width="1.5"/><text x="' + (m.l - 8) + '" y="' + (y + 5) + '" text-anchor="end" font-size="15" fill="' + C.muted + '">' + t.l + '</text>'; });
+  xt.forEach(function (t) { var x = xs(t.v); s += '<text x="' + x + '" y="' + (h - m.b + 22) + '" text-anchor="middle" font-size="15" fill="' + C.muted + '">' + t.l + '</text>'; });
+  s += '<line x1="' + m.l + '" x2="' + (w - m.r) + '" y1="' + (h - m.b) + '" y2="' + (h - m.b) + '" stroke="' + C.ink + '" stroke-width="2"/>';
+  if (xl) s += '<text x="' + ((m.l + w - m.r) / 2) + '" y="' + (h - 4) + '" text-anchor="middle" font-size="16" fill="' + C.muted + '">' + xl + '</text>';
+  if (yl) s += '<text transform="translate(16 ' + ((m.t + h - m.b) / 2) + ') rotate(-90)" text-anchor="middle" font-size="16" fill="' + C.muted + '">' + yl + '</text>';
+  return s;
+}
+function path(xs, ys, X, Y) { return X.map(function (x, i) { return (i ? 'L' : 'M') + xs(x).toFixed(1) + ' ' + ys(Y[i]).toFixed(1); }).join(''); }
+function areaPath(xs, ys, X, lo, hi) {
+  var up = X.map(function (x, i) { return (i ? 'L' : 'M') + xs(x).toFixed(1) + ' ' + ys(hi[i]).toFixed(1); }).join('');
+  var dn = X.map(function (x, i) { var j = X.length - 1 - i; return 'L' + xs(X[j]).toFixed(1) + ' ' + ys(lo[j]).toFixed(1); }).join('');
+  return up + dn + 'Z';
+}
+function lineChart(el, o) {
+  var w = o.w || 560, h = o.h || 380, m = { l: 62, r: 16, t: 14, b: 54 };
+  var xs = scale(o.x0, o.x1, m.l, w - m.r), ys = scale(o.y0, o.y1, h - m.b, m.t);
+  var s = axes(w, h, m, xs, ys, o.xt, o.yt, o.xl, o.yl);
+  o.series.forEach(function (se) {
+    if (se.lo) s += '<path d="' + areaPath(xs, ys, se.x, se.lo, se.hi) + '" fill="' + se.color + '" opacity=".18"/>';
+    s += '<path d="' + path(xs, ys, se.x, se.y) + '" fill="none" stroke="' + se.color + '" stroke-width="' + (se.w || 3.2) + '" stroke-linejoin="round" ' + (se.dash ? 'stroke-dasharray="8 6"' : '') + '/>';
+  });
+  (o.hlines || []).forEach(function (hl) { var y = ys(hl.v); s += '<line x1="' + m.l + '" x2="' + (w - m.r) + '" y1="' + y + '" y2="' + y + '" stroke="' + hl.color + '" stroke-width="2.4" stroke-dasharray="3 5"/>'; });
+  el.innerHTML = svg(w, h, s);
+}
+function steps(a, unit) { return a.map(function (v) { return v / unit; }); }
+function ticks(lo, hi, n, fmt) { var t = [], i; for (i = 0; i <= n; i++) { var v = lo + (hi - lo) * i / n; t.push({ v: v, l: fmt ? fmt(v) : String(Math.round(v)) }); } return t; }
+
+/* ============ charts ============ */
+function loaves(n) { var h = ''; for (var i = 0; i < n; i++) h += '<svg class="loaf"><use href="#loaf"/></svg>'; return h; }
+function shelfDemo() {
+  $('shelfdemo').innerHTML = [['gone', 'Last day', 2], ['soon', 'One more day', 3], ['fresh', 'Fresh: you order', 5]].map(function (b) {
+    return '<div class="bin ' + b[0] + '"><small>' + b[1] + '</small><div class="loaves">' + loaves(b[2]) + '</div></div>';
+  }).join('');
+}
+function heat(el, pol) {
+  var cs = 36, m = 34, n = 11, h = '', i, j;
+  for (i = 0; i < n; i++) for (j = 0; j < n; j++) {
+    var q = pol[i * 11 + j], t = q / 10, x = m + j * cs, y = m + i * cs;
+    var fill = 'color-mix(in oklab, ' + C.crust + ' ' + Math.round(t * 100) + '%, #fff4de)';
+    h += '<rect x="' + x + '" y="' + y + '" width="' + (cs - 2) + '" height="' + (cs - 2) + '" rx="5" fill="' + fill + '"/><text x="' + (x + cs / 2 - 1) + '" y="' + (y + cs / 2 + 5) + '" text-anchor="middle" font-size="15" font-weight="700" fill="' + (t > .55 ? '#fff' : C.ink) + '">' + q + '</text>';
+  }
+  for (i = 0; i < n; i++) h += '<text x="' + (m - 8) + '" y="' + (m + i * cs + cs / 2 + 4) + '" text-anchor="end" font-size="13" fill="' + C.muted + '">' + i + '</text><text x="' + (m + i * cs + cs / 2 - 1) + '" y="' + (m - 9) + '" text-anchor="middle" font-size="13" fill="' + C.muted + '">' + i + '</text>';
+  h += '<text x="' + (m + n * cs / 2) + '" y="14" text-anchor="middle" font-size="14" fill="' + C.muted + '">x₂: one more day left</text><text transform="translate(10 ' + (m + n * cs / 2) + ') rotate(-90)" text-anchor="middle" font-size="14" fill="' + C.muted + '">x₁: last day</text>';
+  el.innerHTML = svg(m + n * cs + 6, m + n * cs + 4, h);
+}
+function e8chart(el) {
+  var rows = D.e8.LIFO, w = 600, h = 400, m = { l: 66, r: 24, t: 20, b: 58 };
+  var xs = scale(0, 5.5, m.l, w - m.r), ys = scale(16.1, 16.55, h - m.b, m.t);
+  var s = axes(w, h, m, xs, ys, ticks(0, 5, 5, function (v) { return v + '%'; }), [16.2, 16.3, 16.4, 16.5].map(function (v) { return { v: v, l: f(v, 1) }; }), 'Ordered loaves binned', 'Real profit per day');
+  s += '<path d="' + rows.map(function (r, i) { return (i ? 'L' : 'M') + xs(r.waste) + ' ' + ys(r.profit); }).join('') + '" fill="none" stroke="' + C.crust + '" stroke-width="3.5"/>';
+  var off = { 20: [0, -16, 'middle'], 10: [-14, -6, 'end'], 5: [0, 30, 'middle'], 2: [0, -16, 'middle'], 0: [0, -16, 'middle'] };
+  rows.forEach(function (r) {
+    var o = off[r.w] || [0, -16, 'middle'];
+    s += '<circle cx="' + xs(r.waste) + '" cy="' + ys(r.profit) + '" r="9" fill="' + C.butter + '" stroke="' + C.ink + '" stroke-width="2.5"/><text x="' + (xs(r.waste) + o[0]) + '" y="' + (ys(r.profit) + o[1]) + '" text-anchor="' + o[2] + '" font-size="16" font-weight="700">charge ' + r.w + '</text>';
+  });
+  s += '<circle cx="' + xs(D.e8.ref.waste) + '" cy="' + ys(D.e8.ref.profit) + '" r="8" fill="' + C.berry + '" stroke="' + C.ink + '" stroke-width="2.5"/><text x="' + (xs(D.e8.ref.waste) + 14) + '" y="' + (ys(D.e8.ref.profit) - 10) + '" font-size="15" fill="' + C.berry + '" font-weight="700">profit-only plan</text>';
+  el.innerHTML = svg(w, h, s);
+}
+function e2chart(el, iss) {
+  var d = D.e2[iss], x = steps(d.steps, 1e5), top = iss === 'FIFO' ? 100 : 100;
+  function se(alg, c) { var a = d[alg]; return { x: x, y: a.mean, lo: a.mean.map(function (v, i) { return Math.max(0, v - a.ci[i]); }), hi: a.mean.map(function (v, i) { return v + a.ci[i]; }), color: c }; }
+  lineChart(el, { w: 560, h: 285, x0: 0, x1: 10, y0: 0, y1: top, xt: ticks(0, 10, 5, function (v) { return v; }), yt: ticks(0, top, 4, function (v) { return v + '%'; }), xl: 'days of practice (100,000s)', yl: 'gap to the perfect plan',
+    series: [se('Monte Carlo', C.blue), se('SARSA', C.berry), se('Q-learning', C.crust)] });
+}
+function e2note() {
+  var a = D.e2adaptive, F = D.e2.FIFO, L = D.e2.LIFO;
+  setText('e2note', 'After 1,000,000 days, Q-learning ends ' + pct(F['Q-learning'].final) + ' (oldest first) and ' + pct(L['Q-learning'].final) + ' (freshest first) short; SARSA ' + pct(F.SARSA.final) + ' and ' + pct(L.SARSA.final) + '; Monte Carlo ' + pct(F['Monte Carlo'].final, 0) + ' and ' + pct(L['Monte Carlo'].final, 0) + '. A decaying step size helps Monte Carlo and SARSA but hurts Q-learning (' + pct(a.FIFO['Q-learning']) + ', ' + pct(a.LIFO['Q-learning']) + ').');
+}
+function e3chart(el) {
+  var w = 640, h = 400, m = { l: 66, r: 16, t: 14, b: 56 }, xs = scale(0, 40, m.l, w - m.r), ys = scale(0, 1, h - m.b, m.t);
+  var s = axes(w, h, m, xs, ys, ticks(0, 40, 4, function (v) { return v; }), ticks(0, 1, 4, function (v) { return Math.round(v * 100) + '%'; }), 'shelves, worst first (121 in all; first 40 shown)', 'share of the total shortfall');
+  s += '<line x1="' + xs(10) + '" x2="' + xs(10) + '" y1="' + m.t + '" y2="' + (h - m.b) + '" stroke="' + C.ink + '" stroke-width="2" stroke-dasharray="5 5"/><text x="' + (xs(10) + 8) + '" y="' + (m.t + 20) + '" font-size="16" font-weight="700">10 shelves</text>';
+  var algs = [['Monte Carlo', C.blue], ['SARSA', C.berry], ['Q-learning', C.crust]];
+  ['FIFO', 'LIFO'].forEach(function (iss) {
+    algs.forEach(function (a) {
+      var cum = D.e3[iss][a[0]].cum.slice(0, 41), X = cum.map(function (_, i) { return i + 1; }); X.unshift(0); cum.unshift(0);
+      s += '<path d="' + path(xs, ys, X, cum) + '" fill="none" stroke="' + a[1] + '" stroke-width="3" ' + (iss === 'LIFO' ? 'stroke-dasharray="9 6"' : '') + '/>';
+    });
+  });
+  s += '<g font-size="15"><line x1="' + (w - 250) + '" x2="' + (w - 215) + '" y1="' + (h - m.b - 70) + '" y2="' + (h - m.b - 70) + '" stroke="' + C.ink + '" stroke-width="3"/><text x="' + (w - 208) + '" y="' + (h - m.b - 65) + '">oldest first</text><line x1="' + (w - 250) + '" x2="' + (w - 215) + '" y1="' + (h - m.b - 46) + '" y2="' + (h - m.b - 46) + '" stroke="' + C.ink + '" stroke-width="3" stroke-dasharray="9 6"/><text x="' + (w - 208) + '" y="' + (h - m.b - 41) + '">freshest first</text></g>';
+  algs.forEach(function (a, i) { s += '<line x1="' + (w - 250) + '" x2="' + (w - 215) + '" y1="' + (h - m.b - 120 + i * 0) + '" y2="' + (h - m.b - 120) + '" stroke="none"/>'; });
+  s += '<g font-size="15">' + [['Q-learning', C.crust], ['SARSA', C.berry], ['Monte Carlo', C.blue]].map(function (a, i) { var y = h - m.b - 150 + i * 24; return '<rect x="' + (w - 250) + '" y="' + (y - 6) + '" width="35" height="6" rx="3" fill="' + a[1] + '"/><text x="' + (w - 208) + '" y="' + y + '">' + a[0] + '</text>'; }).join('') + '</g>';
+  el.innerHTML = svg(w, h, s);
+  var all = []; ['FIFO', 'LIFO'].forEach(function (i) { algs.forEach(function (a) { all.push(D.e3[i][a[0]].top10); }); });
+  setText('e3rng', Math.round(Math.min.apply(null, all) * 100) + '% to ' + Math.round(Math.max.apply(null, all) * 100) + '%');
+}
+function e7chart(el, iss) {
+  var d = D.e7[iss], x = steps(d.steps, 1e5);
+  function se(o, c) { return { x: x, y: o.mean, lo: o.mean.map(function (v, i) { return Math.max(0, v - o.ci[i]); }), hi: o.mean.map(function (v, i) { return v + o.ci[i]; }), color: c }; }
+  lineChart(el, { w: 560, h: 285, x0: 0, x1: 10, y0: 0, y1: 40, xt: ticks(0, 10, 5, function (v) { return v; }), yt: ticks(0, 40, 4, function (v) { return v + '%'; }), xl: 'days of practice (100,000s)', yl: 'gap to the perfect plan',
+    series: [se(d.total, C.ink), se(d.age, C.crust)] });
+}
+function e5chart(el) {
+  var d = D.e5, w = 600, h = 400, m = { l: 74, r: 18, t: 16, b: 56 }, xs = scale(2, 6, m.l + 10, w - m.r - 10), ys = scale(0.01, 400, h - m.b, m.t, true);
+  var yt = [0.01, 0.1, 1, 10, 100].map(function (v) { return { v: v, l: v >= 1 ? v + ' s' : v + ' s' }; });
+  var s = axes(w, h, m, xs, ys, d.m.map(function (v) { return { v: v, l: v + ' days' }; }), yt, 'shelf life (states: ' + d.states.map(function (v) { return v.toLocaleString('en-US'); }).join(' · ') + ')', 'time (log scale)');
+  s += '<path d="' + path(xs, ys, d.m, d.dpSec) + '" fill="none" stroke="' + C.ink + '" stroke-width="3.5"/><path d="' + path(xs, ys, d.m, d.qlSec) + '" fill="none" stroke="' + C.crust + '" stroke-width="3.5"/>';
+  d.m.forEach(function (mm, i) { s += '<circle cx="' + xs(mm) + '" cy="' + ys(d.dpSec[i]) + '" r="6" fill="' + C.ink + '"/><circle cx="' + xs(mm) + '" cy="' + ys(d.qlSec[i]) + '" r="6" fill="' + C.crust + '"/>'; });
+  s += '<text x="' + (xs(6) - 16) + '" y="' + (ys(d.dpSec[4]) - 4) + '" text-anchor="end" font-size="16" font-weight="700">exact: build + solve</text><text x="' + xs(2.1) + '" y="' + (ys(d.qlSec[0]) - 12) + '" font-size="16" font-weight="700" fill="' + C.crust + '">Q-learning: 1,000,000 days</text>';
+  el.innerHTML = svg(w, h, s);
+  var dpS = d.dpSec[4], dpM = d.dpMB[4];
+  setText('e5dp6', (dpS >= 100 ? Math.round(dpS) + ' s' : f(dpS, 1) + ' s'));
+  setText('e5mb6', (dpM >= 1000 ? f(dpM / 1000, 1) + ' GB' : dpM + ' MB'));
+  setText('e5g', 'from ' + pct(d.qlGapPct[1]) + ' (3 days) to ' + pct(d.qlGapPct[4]));
+  setText('e5c', d.qlCoverage[4] + '%');
+}
+function m6chart(el) {
+  var d = D.m6.LIFO, x = steps(d.steps, 1e5);
+  function se(o, c) { return { x: x, y: o.mean, lo: o.lo, hi: o.hi, color: c }; }
+  lineChart(el, { w: 600, h: 290, x0: 0, x1: 3, y0: 0, y1: 16, xt: ticks(0, 3, 3, function (v) { return v; }), yt: ticks(0, 16, 4, function (v) { return v + '%'; }), xl: 'days of practice (100,000s)', yl: 'gap to the perfect plan',
+    series: [se(d.baseline, C.gone), se(d.both, C.fresh)], hlines: [{ v: d.rule, color: C.ink }] });
+  var F = D.m6.FIFO;
+  setText('m6f', pct(F.baseline.final, 1) + ' to ' + pct(F.both.final, 2) + ' (oldest first), ' + pct(d.baseline.final, 1) + ' to ' + pct(d.both.final, 2) + ' (freshest)');
+  setText('m6l', pct(F.both.last3, 2) + ' and ' + pct(d.both.last3, 2));
+}
+function e6bchart(el) {
+  var w = 580, h = 400, m = { l: 66, r: 18, t: 30, b: 62 }, ys = scale(-0.35, 0.35, h - m.b, m.t), y0 = ys(0);
+  var s = axes(w, h, m, function () { return 0; }, ys, [], [-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3].map(function (v) { return { v: v, l: (v > 0 ? '+' : '') + f(v, 1) }; }), '', 'DQN minus best rule (reward per day)');
+  s += '<line x1="' + m.l + '" x2="' + (w - m.r) + '" y1="' + y0 + '" y2="' + y0 + '" stroke="' + C.ink + '" stroke-width="2.5"/>';
+  [['FIFO', 'Oldest first', 150], ['LIFO', 'Freshest first', 410]].forEach(function (b) {
+    var e = D.e6b[b[0]], x = b[2], top = ys(Math.max(e.diff, 0)), bot = ys(Math.min(e.diff, 0)), col = e.diff > 0 ? C.fresh : C.gone;
+    s += '<rect x="' + (x - 50) + '" y="' + top + '" width="100" height="' + Math.max(2, bot - top) + '" rx="6" fill="' + col + '"/><line x1="' + x + '" x2="' + x + '" y1="' + ys(e.diff - e.ci) + '" y2="' + ys(e.diff + e.ci) + '" stroke="' + C.ink + '" stroke-width="3"/><line x1="' + (x - 12) + '" x2="' + (x + 12) + '" y1="' + ys(e.diff - e.ci) + '" y2="' + ys(e.diff - e.ci) + '" stroke="' + C.ink + '" stroke-width="3"/><line x1="' + (x - 12) + '" x2="' + (x + 12) + '" y1="' + ys(e.diff + e.ci) + '" y2="' + ys(e.diff + e.ci) + '" stroke="' + C.ink + '" stroke-width="3"/>';
+    s += '<text x="' + x + '" y="' + (h - m.b + 26) + '" text-anchor="middle" font-size="19" font-weight="700">' + b[1] + '</text><text x="' + x + '" y="' + (e.diff > 0 ? ys(e.diff + e.ci) - 12 : ys(e.diff - e.ci) + 26) + '" text-anchor="middle" font-size="20" font-weight="800" fill="' + col + '">' + (e.diff > 0 ? '+' : '') + f(e.diff, 2) + '</text>';
+  });
+  el.innerHTML = svg(w, h, s);
+  setText('e6bl', '+' + f(D.e6b.LIFO.diff, 2) + ' (±' + f(D.e6b.LIFO.ci, 2) + ', about +' + f(100 * D.e6b.LIFO.diff / D.e6b.LIFO.rule.reward, 1) + '%)');
+  setText('e6bf', f(D.e6b.FIFO.diff, 2) + ' (±' + f(D.e6b.FIFO.ci, 2) + ')');
+}
+function m2chart(el) {
+  var d = D.m2, w = 600, h = 360, m = { l: 62, r: 16, t: 14, b: 54 }, ks = d.k.slice(0, 17), xs = scale(-0.5, 16.5, m.l, w - m.r), ys = scale(0, 0.18, h - m.b, m.t), bw = (w - m.l - m.r) / 17 * 0.8;
+  var s = axes(w, h, m, xs, ys, ks.filter(function (k) { return k % 2 === 0; }).map(function (k) { return { v: k, l: k }; }), ticks(0, 0.18, 3, function (v) { return Math.round(v * 100) + '%'; }), 'loaves sold in a day', 'share of days');
+  ks.forEach(function (k, i) { s += '<rect x="' + (xs(k) - bw / 2) + '" y="' + ys(d.obs[i]) + '" width="' + bw + '" height="' + (ys(0) - ys(d.obs[i])) + '" rx="3" fill="' + C.dough + '" stroke="' + C.crust + '" stroke-width="1"/>'; });
+  s += '<path d="' + path(xs, ys, ks, d.poisson.slice(0, 17)) + '" fill="none" stroke="' + C.crust + '" stroke-width="3.5"/><path d="' + path(xs, ys, ks, d.nbinom.slice(0, 17)) + '" fill="none" stroke="' + C.blue + '" stroke-width="3.5"/>';
+  el.innerHTML = svg(w, h, s);
+  setText('m2d', d.days); setText('m2l', f(d.lam, 1)); setText('m2v', f(d.varOverMean, 2)); setText('m2o', pct(100 * d.shareOver10)); setText('m2p', pct(100 * d.poissonOver10));
+}
+
+/* ============ numbers in slides ============ */
+function fillNumbers() {
+  var E = D.e1;
+  setText('vi1', E.LIFO.viIter.toLocaleString('en-US') + ' sweeps, ' + f(E.LIFO.viSec, 2) + ' s'); setText('pi1', E.LIFO.piIter + ' steps, ' + f(E.LIFO.piSec, 3) + ' s');
+  setText('e1fo', f(E.FIFO.optAvg, 2)); setText('e1fr', f(E.FIFO.ruleAvg, 2)); setText('e1fs', E.FIFO.S);
+  setText('e1lo', f(E.LIFO.optAvg, 2)); setText('e1lr', f(E.LIFO.ruleAvg, 2)); setText('e1ls', E.LIFO.S); setText('e1lg', f(E.LIFO.gapPct, 1));
+  setText('e1lw', E.LIFO.waste.rule + '% of ordered loaves against ' + E.LIFO.waste.optimal + '%.');
+  var g = D.g1, fx = g.fixed;
+  for (var k = 0; k < 7; k++) { setText('gdem' + k, fx.demands[k]); setText('gruleo' + k, fx.rule_orders[k]); setText('gperfo' + k, fx.perfect_orders[k]); }
+  setText('grule', f(fx.rule_score, 0)); setText('gperf', f(fx.perfect_score, 0)); setText('gS', D.e1.LIFO.S);
+  setText('gN', g.random.n_weeks.toLocaleString('en-US')); setText('gRW', Math.round(100 * g.random.rule_wins / g.random.n_weeks) + '%');
+  setText('gMP', f(g.random.mean_perfect, 0)); setText('gMR', f(g.random.mean_rule, 0));
+  var L = D.e8.LIFO, w0 = L[0], w10 = L[3], w20 = L[4];
+  setText('e8w', pct(w0.waste) + ' to ' + pct(w10.waste) + ', down ' + Math.round(100 * (w0.waste - w10.waste) / w0.waste) + '%');
+  setText('e8p', 'up ' + f(100 * (w10.profit - w0.profit) / w0.profit, 1) + '%');
+  setText('e8w20', pct(w20.waste)); setText('e8f20', Math.round(100 - w20.fill) + '%');
+}
+
+/* ============ QR code (small self-contained encoder: byte mode, error correction M, versions 1 to 6) ============ */
+var QR = (function () {
+  var ECC = [0, 10, 16, 26, 18, 24, 16], BLK = [0, 1, 1, 1, 2, 2, 4], RAW = [0, 208, 359, 567, 807, 1079, 1383];
+  function mul(x, y) { var z = 0; for (var i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; }
+  function gen(deg) { var r = new Array(deg).fill(0); r[deg - 1] = 1; var root = 1; for (var i = 0; i < deg; i++) { for (var j = 0; j < deg; j++) { r[j] = mul(r[j], root); if (j + 1 < deg) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; }
+  function rem(data, g) { var r = new Array(g.length).fill(0); data.forEach(function (b) { var fct = b ^ r.shift(); r.push(0); g.forEach(function (c, i) { r[i] ^= mul(c, fct); }); }); return r; }
+  function bit(x, i) { return ((x >>> i) & 1) !== 0; }
+  function encode(text) {
+    var bytes = Array.prototype.slice.call(new TextEncoder().encode(text)), v, cap;
+    for (v = 1; v <= 6; v++) { cap = (RAW[v] >> 3) - ECC[v] * BLK[v]; if (bytes.length + 2 <= cap) break; }
+    if (v > 6) throw new Error('text too long for the small QR encoder');
+    var bits = []; function put(val, n) { for (var i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+    put(4, 4); put(bytes.length, 8); bytes.forEach(function (b) { put(b, 8); });
+    put(0, Math.min(4, cap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    var data = []; for (var i = 0; i < bits.length; i += 8) { var b = 0; for (var k = 0; k < 8; k++) b = (b << 1) | bits[i + k]; data.push(b); }
+    for (var pad = 0xEC; data.length < cap; pad ^= 0xEC ^ 0x11) data.push(pad);
+    var nb = BLK[v], el = ECC[v], raw = RAW[v] >> 3, nShort = nb - raw % nb, shortLen = Math.floor(raw / nb), blocks = [], g = gen(el), off = 0;
+    for (i = 0; i < nb; i++) { var len = shortLen - el + (i < nShort ? 0 : 1), d = data.slice(off, off + len); off += len; blocks.push({ d: d, e: rem(d, g) }); }
+    var all = []; for (i = 0; i <= shortLen - el; i++) blocks.forEach(function (bl) { if (i < bl.d.length) all.push(bl.d[i]); });
+    for (i = 0; i < el; i++) blocks.forEach(function (bl) { all.push(bl.e[i]); });
+    return { v: v, cw: all };
+  }
+  function build(text) {
+    var e = encode(text), v = e.v, n = 4 * v + 17, M = [], F = [], y, x;
+    for (y = 0; y < n; y++) { M.push(new Array(n).fill(false)); F.push(new Array(n).fill(false)); }
+    function setF(x, y, d) { if (x >= 0 && y >= 0 && x < n && y < n) { M[y][x] = d; F[y][x] = true; } }
+    for (var i = 0; i < n; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+    [[3, 3], [n - 4, 3], [3, n - 4]].forEach(function (c) { for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) { var dist = Math.max(Math.abs(dx), Math.abs(dy)); setF(c[0] + dx, c[1] + dy, dist !== 2 && dist !== 4); } });
+    if (v >= 2) { var pos = [6, n - 7]; pos.forEach(function (cx) { pos.forEach(function (cy) { if ((cx === 6 && cy === 6) || (cx === 6 && cy === n - 7) || (cx === n - 7 && cy === 6)) return; for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) setF(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }); }); }
+    function format(mask) {
+      var d = (0 << 3) | mask, r = d; for (var k = 0; k < 10; k++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      var bits = ((d << 10) | r) ^ 0x5412, j;
+      for (j = 0; j <= 5; j++) setF(8, j, bit(bits, j)); setF(8, 7, bit(bits, 6)); setF(8, 8, bit(bits, 7)); setF(7, 8, bit(bits, 8)); for (j = 9; j < 15; j++) setF(14 - j, 8, bit(bits, j));
+      for (j = 0; j < 8; j++) setF(n - 1 - j, 8, bit(bits, j)); for (j = 8; j < 15; j++) setF(8, n - 15 + j, bit(bits, j)); setF(8, n - 8, true);
+    }
+    format(0);
+    var k2 = 0; for (var right = n - 1; right >= 1; right -= 2) { if (right === 6) right = 5; for (var vert = 0; vert < n; vert++) for (var j2 = 0; j2 < 2; j2++) { var xx = right - j2, up = ((right + 1) & 2) === 0, yy = up ? n - 1 - vert : vert; if (!F[yy][xx] && k2 < e.cw.length * 8) { M[yy][xx] = bit(e.cw[k2 >>> 3], 7 - (k2 & 7)); k2++; } } }
+    function inv(mask, x, y) { switch (mask) { case 0: return (x + y) % 2 === 0; case 1: return y % 2 === 0; case 2: return x % 3 === 0; case 3: return (x + y) % 3 === 0; case 4: return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; case 5: return x * y % 2 + x * y % 3 === 0; case 6: return (x * y % 2 + x * y % 3) % 2 === 0; default: return ((x + y) % 2 + x * y % 3) % 2 === 0; } }
+    function apply(mask) { for (var yy2 = 0; yy2 < n; yy2++) for (var xx2 = 0; xx2 < n; xx2++) if (!F[yy2][xx2] && inv(mask, xx2, yy2)) M[yy2][xx2] = !M[yy2][xx2]; }
+    function penalty() {
+      var p = 0, a, b, run, last, dark = 0;
+      for (a = 0; a < n; a++) { [0, 1].forEach(function (dir) { run = 0; last = null; for (b = 0; b < n; b++) { var c = dir ? M[b][a] : M[a][b]; if (c === last) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else { run = 1; last = c; } } }); }
+      for (a = 0; a < n - 1; a++) for (b = 0; b < n - 1; b++) { var c0 = M[a][b]; if (c0 === M[a][b + 1] && c0 === M[a + 1][b] && c0 === M[a + 1][b + 1]) p += 3; }
+      for (a = 0; a < n; a++) for (b = 0; b < n; b++) if (M[a][b]) dark++;
+      p += Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10; return p;
+    }
+    var best = 0, bestP = Infinity;
+    for (var mask = 0; mask < 8; mask++) { apply(mask); format(mask); var pp = penalty(); if (pp < bestP) { bestP = pp; best = mask; } apply(mask); }
+    apply(best); format(best);
+    return M;
+  }
+  function svgOf(text, px, dark) {
+    var M = build(text), n = M.length, q = 4, s = '';
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (M[y][x]) s += 'M' + (x + q) + ' ' + (y + q) + 'h1v1h-1z';
+    return '<svg viewBox="0 0 ' + (n + 2 * q) + ' ' + (n + 2 * q) + '" width="' + px + '" height="' + px + '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="' + s + '" fill="' + dark + '"/></svg>';
+  }
+  return { svg: svgOf, matrix: build };
+})();
+window.__QR = QR;
+var GAME_URL = 'https://shouvikantu.github.io/BinOS/game/';
+
+/* ============ deck engine ============ */
+var slides = [].slice.call(document.querySelectorAll('.slide')), cur = 0, step = 0, notesOn = false, t0 = null, tick = null;
+function maxStep(s) { var m = 0; [].forEach.call(s.querySelectorAll('.step'), function (e) { m = Math.max(m, +e.dataset.step); }); return m; }
+function render() {
+  slides.forEach(function (s, i) { s.classList.toggle('on', i === cur); });
+  var s = slides[cur]; [].forEach.call(s.querySelectorAll('.step'), function (e) { e.classList.toggle('vis', +e.dataset.step <= step); });
+  setText('who', s.dataset.who + ' · ' + s.dataset.time); setText('count', (cur + 1) + ' / ' + slides.length);
+  document.querySelector('#bar i').style.width = ((cur + 1) / slides.length * 100) + '%';
+  var n = s.querySelector('.notes'); $('notes').innerHTML = n ? n.innerHTML : '';
+  history.replaceState(null, '', '#' + (cur + 1) + (step ? '.' + step : ''));
+}
+function next() { if (step < maxStep(slides[cur])) step++; else if (cur < slides.length - 1) { cur++; step = 0; } render(); }
+function prev() { if (step > 0) step--; else if (cur > 0) { cur--; step = maxStep(slides[cur]); } render(); }
+function fit() { var k = Math.min(innerWidth / 1280, innerHeight / 720), st = $('stage'); st.style.transform = 'translate(' + (-640 * k) + 'px,' + (-360 * k) + 'px) scale(' + k + ')'; }
+function toggleTimer() {
+  if (tick) { clearInterval(tick); tick = null; t0 = null; setText('timer', '0:00'); return; }
+  t0 = Date.now(); tick = setInterval(function () { var s = Math.floor((Date.now() - t0) / 1000); setText('timer', Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2)); }, 500);
+}
+document.addEventListener('keydown', function (e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  var k = e.key;
+  if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); next(); }
+  else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); prev(); }
+  else if (k === 'Home') { cur = 0; step = 0; render(); } else if (k === 'End') { cur = slides.length - 1; step = 0; render(); }
+  else if (k === 'n' || k === 'N') { notesOn = !notesOn; $('notes').classList.toggle('on', notesOn); }
+  else if (k === 't' || k === 'T') toggleTimer();
+  else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+});
+var tx = null;
+document.addEventListener('touchstart', function (e) { tx = e.changedTouches[0].clientX; });
+document.addEventListener('touchend', function (e) { if (tx == null) return; var dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) { if (dx < 0) next(); else prev(); } tx = null; });
+$('prev').onclick = prev; $('next').onclick = next; $('tbtn').onclick = toggleTimer; $('nbtn').onclick = function () { notesOn = !notesOn; $('notes').classList.toggle('on', notesOn); };
+window.addEventListener('resize', fit);
+
+/* ============ go ============ */
+try {
+  setText('qrurl', GAME_URL.replace('https://', ''));
+  $('qr').innerHTML = QR.svg(GAME_URL, 340, C.ink);
+  shelfDemo(); fillNumbers();
+  heat($('heatF'), D.e1.FIFO.opt); heat($('heatL'), D.e1.LIFO.opt);
+  e8chart($('e8chart')); e2chart($('e2F'), 'FIFO'); e2chart($('e2L'), 'LIFO'); e2note(); e3chart($('e3chart'));
+  e7chart($('e7F'), 'FIFO'); e7chart($('e7L'), 'LIFO'); e5chart($('e5chart')); m6chart($('m6chart')); e6bchart($('e6bchart')); m2chart($('m2chart'));
+} catch (err) { console.error(err); document.title = 'ERROR: ' + err.message; }
+fit();
+var h = (location.hash || '').replace('#', '').split('.');
+if (h[0] && +h[0] >= 1 && +h[0] <= slides.length) { cur = +h[0] - 1; step = Math.min(+h[1] || 0, maxStep(slides[cur])); }
+render();
+})();
+</script>
+</body>
+</html>
