@@ -219,6 +219,39 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Correct, no change needed:** Q-learning (max target) and SARSA (next-action target) updates; every-visit MC with 500-day episodes, update on the first 300 steps, exploring starts with a uniform first action; E2 grades every checkpoint exactly with `policy_value`; E7 lifts the total-stock policy to full states as INTERFACE §4 says and reuses E2's seeds and steps (asserted).
 - **Suggestions (not bugs):** (1) Q starts at 0 while true values are ~1700; the website's JS demo stalled 6% below optimal for that reason, so an optimistic start may help Q-learning (cheap to test). (2) Unvisited states get order 0 in graded policies (argmax of zeros); fine, but worth one line in the report since E2 averages V over all states. (3) `psutil` is imported at top level and pinned (`psutil==7.2.2`) but only used on Windows; the team keeps requirements unpinned. (4) E5 memory: `peak_wset` (Windows) vs `ru_maxrss` (Shouvik's Mac) are not the same measure; say so if both go on one plot. (5) Files start with a UTF-8 byte-order mark; harmless.
 
+### 2026-12-08 — Talk deck: Marcos's slides drafted (Marcos)
+- **Format:** Claude slide deck (team choice). Sources are outside the repo in `Final Project/deck-src/`, because the publish tool reads only files it is allowed to read.
+- **Slides written:** E5 scaling wall, DQN at m=3 (gap 0.35% FIFO / 0.22% LIFO), DQN at m=8 (LIFO +1.1%, FIFO −0.3%), "what failed" (LIFO gap chart, before vs after the fix), causes → fixes, takeaways, and a backup slide on the demand data. Shouvik's and Rey's sections are placeholder slides until H7.
+- **Numbers:** taken only from `results/M6_dqn_fixes.*`, `results/E6b_dqn_m8.*`, `results/E5_dp_scaling.json` and `results/M2_demand_fit.json`. Re-checked per seed: all 5 LIFO seeds beat the rule at m=3 (0.14–0.30% vs 4.50%) and at m=8 (+0.13 to +0.23 reward/day).
+- **Honesty note on the m=8 slide:** under LIFO, accounting profit is level with the rule (17.64 vs 17.69); this is in the source line and the speaker notes.
+
+### 2026-12-10 — Talk deck: DQN settings slide added (Marcos)
+- **Why:** results mean little without the setup behind them, so the audience should see the main settings before the numbers.
+- **What:** a "How we trained DQN" slide, placed before the m=3 results. It shows:
+  - training length: 300k days at m=3, 500k days at m=8, 5 seeds each;
+  - learning rate: 5e-4, decaying linearly to 0 with the fix;
+  - one gradient step every 4 days (batch 64, 100k-day buffer);
+  - target network refreshed every 1,000 days;
+  - exploration ε from 1.0 to 0.05 over the first 20% of training;
+  - network 2×64, γ = 0.99, reward ÷ 50, plus the reward offset.
+- **Source:** every value is read from the settings saved in `results/E6a_dqn_m3.json`, `results/M6_dqn_fixes.json` and `results/E6b_dqn_m8.json`.
+
+### 2026-12-12 — Shared deck (`deck/index.html`): Marcos's slides 11–15 rewritten (Marcos)
+- **Why:** the shared deck's DQN part did not follow the storyline Marcos wants to present.
+- **New order:**
+  1. scaling up (E5), motivating DQN;
+  2. how DQN is set up, with its settings (learning rate, update every 4 days, target network every 1,000 days, exploration, training length);
+  3. first results at m=3 against V* (E6a);
+  4. the two problems and their fixes (M6);
+  5. final results at m=3 and m=8 (M6, E6b).
+- **Kept:** the takeaways slide is unchanged. The Poisson check (M2) moved to the backup slides, with its content unchanged. Total time for this part stays 4:50.
+- **Code:**
+  - new chart `m6first`;
+  - `m6chart` now drops the untrained point (gap above 100%) and clips the seed band at the top of the axis;
+  - one CSS rule for the settings table.
+- **Numbers:** still read from `window.DATA` (built by `deck/make_data.py` from `results/`). The settings come from the result JSONs. No Shouvik or Rey slide changed; the deck loads without script errors.
+- **Problem found:** Marcos's commits did not count as his on GitHub. Git had no `user.email`, so it used a hostname address (`...@eduroamcp.upf.edu`). Fix: set `user.email` to his GitHub noreply address.
+
 ## Results
 - Only numbers saved in `results/` (with settings) go here.
 - **E1 (exact, saved in `results/E1_dp.npz` and `.json`; gamma 0.99, m=3, Q=10, lam=5, p=10, c=6, h=0.5, w=5, b=3, d_max=30, no randomness).** Average daily training reward in the long run from a uniform start:

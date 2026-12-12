@@ -54,6 +54,7 @@ table { border-collapse:collapse; width:100%; font-size:23px; }
 th { text-align:left; font:600 16px var(--body); color:var(--muted); letter-spacing:.06em; text-transform:uppercase; padding:6px 14px; }
 td { padding:11px 14px; border-top:2px solid var(--line); }
 td.n, th.n { text-align:right; font-family:var(--display); font-weight:800; }
+table.hp { font-size:20px; } table.hp td { padding:8px 10px; } table.hp th { padding:4px 10px; }
 .step { opacity:0; transform:translateY(10px); transition:opacity .35s, transform .35s; pointer-events:none; }
 .step.vis { opacity:1; transform:none; pointer-events:auto; }
 svg text { font-family:var(--body); fill:var(--ink); }
@@ -318,89 +319,125 @@ body:hover #hud, body.hud #hud { opacity:1; }
 </section>
 
 <!-- ============================ MARCOS ============================ -->
-<section class="slide" data-who="Marcos" data-time="1:15">
-  <span class="chip"><b>M</b>Marcos · E5</span>
-  <h2>Where do the exact and tabular methods break?</h2>
+<section class="slide" data-who="Marcos" data-time="0:45">
+  <span class="chip"><b>M</b>Marcos · 1 · scaling up</span>
+  <h2>Each extra day of shelf life: 11× more shelves</h2>
   <div class="row" style="flex:1; gap:26px">
     <div class="card" style="flex:1.35; padding:14px"><div id="e5chart"></div></div>
-    <div class="col" style="flex:1; gap:14px">
-      <div class="card"><h3>Exact (DP)</h3><div class="lead" style="margin-top:6px">Each extra day multiplies the shelves by 11. At 6 days: <b id="e5dp6"></b> and <b id="e5mb6"></b> of memory.</div></div>
-      <div class="card"><h3>Q-learning</h3><div class="lead" style="margin-top:6px">Time barely changes, but quality does: <b id="e5g"></b> short, and at 6 days it has met only <b id="e5c"></b> of the shelves.</div></div>
+    <div class="col compact" style="flex:1; gap:12px">
+      <div class="card"><h3>Exact (DP)</h3><div class="lead" style="margin-top:6px">At 6 days: <b id="e5dp6"></b> and <b id="e5mb6"></b> of memory. At 8 days: <b>19.5 million</b> shelves: not attempted.</div></div>
+      <div class="card"><h3>Q-learning table</h3><div class="lead" style="margin-top:6px">Gap grows <b id="e5g"></b>. At 6 days it has met only <b id="e5c"></b> of the shelves.</div></div>
+      <div class="card butter"><div class="lead"><b>So:</b> replace the table with a neural network. That is DQN.</div></div>
     </div>
   </div>
   <div class="src">Source: results/E5_dp_scaling.json, E5_ql_summary.npz · the two were measured on different computers: compare trends, not seconds</div>
   <aside class="notes">
-    <h4>Marcos · about 1:15</h4>
-    <ul><li>m is the shelf life in days; states = 11^(m−1): 121, 1,331, 14,641, 161,051 at m=3 to 6; about 19 million at m=8.</li>
-    <li>Exact method: build plus solve goes from 0.1 s (3 days) to 212 s (6 days); peak memory 1.5 GB at 6 days. A plain table at 6 days would be 2.3 TB; sparse matrices make it fit.</li>
-    <li>Q-learning: about 30 s for 1M days at every m, but at 5 and 6 days it is worse (about 7% short) and no run at 5 days ends within 6%. The state space is too big for a table to be filled.</li>
-    <li>Caveat on the slide: Rey's timings and memory come from another machine, so only the shape of the curves is comparable. We measured up to 6 days only: anything beyond is arithmetic (11 times more shelves per day), not a measurement.</li></ul>
+    <h4>Marcos · about 0:45</h4>
+    <ul><li>m is the shelf life in days; states = 11^(m−1): 121, 1,331, 14,641, 161,051 at 3 to 6 days; about 19.5 million at 8 days.</li>
+    <li>Exact method: build plus solve goes from 0.1 s (3 days) to 212 s (6 days), 1.5 GB at 6 days. A plain table at 6 days would be 2.3 TB; sparse matrices make it fit. We measured up to 6 days; 8 days is arithmetic, not a measurement.</li>
+    <li>Q-learning stays about 30 s per million days, but quality drops: it cannot fill a table it has mostly never visited.</li>
+    <li>Bridge: we need something that generalises between similar shelves. A neural network does: DQN.</li></ul>
   </aside>
 </section>
 
-<section class="slide" data-who="Marcos" data-time="1:15">
-  <span class="chip"><b>M</b>Marcos · DQN at 3 days</span>
-  <h2>Deep Q-learning wobbled. Why?</h2>
-  <div class="row" style="flex:1; gap:26px">
-    <div class="card" style="flex:1.3; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">Freshest first, gap to the perfect plan</h3><div id="m6chart"></div>
-      <div class="legend" style="margin:4px 0 0 8px"><span><i style="background:var(--gone)"></i>first try</span><span><i style="background:var(--fresh)"></i>with the two fixes</span><span><i style="background:var(--ink); height:3px"></i>best simple rule (dotted)</span></div></div>
+<section class="slide" data-who="Marcos" data-time="0:45">
+  <span class="chip"><b>M</b>Marcos · 2 · how we set up DQN</span>
+  <h2>DQN: one network instead of a table</h2>
+  <div class="row" style="flex:1; gap:24px">
     <div class="col" style="flex:1; gap:12px">
-      <div class="card"><div class="small"><b>Why:</b> the best and second-best order differ by only 0.03% to 0.3% of the value, and its estimates were still drifting upward, so noise flipped its choices.</div></div>
-      <div class="card butter"><div class="small" style="color:var(--ink)"><b>Fix:</b> shift rewards so values start near zero, and let the learning rate decay to zero.</div></div>
-      <div class="card"><div class="lead">Final gap: <b id="m6f"></b><br>Average over the last third: <b id="m6l"></b></div></div>
+      <div class="card"><h3 class="blue">In</h3><div class="lead" style="margin-top:4px">The shelf: loaves of each age, divided by 10.</div></div>
+      <div class="card"><h3 class="crust">Out</h3><div class="lead" style="margin-top:4px">One value per order, 0 to 10 loaves. Order the highest.</div></div>
+      <div class="card"><h3 class="good">Reward</h3><div class="lead" style="margin-top:4px">The same daily reward, ÷ 50. One step = one day.</div></div>
+    </div>
+    <div class="card" style="flex:1.35; padding:12px 20px">
+      <table class="hp">
+        <tr><th>Setting</th><th>Value</th></tr>
+        <tr><td>Learning rate</td><td><b>5 × 10⁻⁴</b> (constant at first)</td></tr>
+        <tr><td>Network update</td><td>one step every <b>4 days</b>, on 64 past days</td></tr>
+        <tr><td>Replay memory</td><td>the last <b>100,000 days</b></td></tr>
+        <tr><td>Target network update</td><td>every <b>1,000 days</b></td></tr>
+        <tr><td>Exploration ε</td><td><b>1.0 → 0.05</b> over the first 20%</td></tr>
+        <tr><td>Network, discount</td><td>2 layers × 64 units, γ = 0.99</td></tr>
+        <tr><td>Training</td><td><b>300,000 days</b> (3 days) · <b>500,000</b> (8 days) · 5 seeds</td></tr>
+      </table>
     </div>
   </div>
-  <div class="src">Source: results/M6_dqn_fixes.npz · Stable-Baselines3 DQN, 5 seeds · the learning rate reaches zero at the end, which flatters the final number</div>
+  <div class="src">Source: settings saved in results/E6a_dqn_m3.json, E6b_dqn_m8.json · Stable-Baselines3 DQN, other settings default</div>
   <aside class="notes">
-    <h4>Marcos · about 1:15</h4>
-    <ul><li>First try (E6a): final gap 3.8% (oldest first) and 4.3% (freshest), oscillating. We compared its Q-values with the exact Q* every 20k steps.</li>
-    <li>Two causes: action gaps tiny compared with the value level (about 1,400 to 1,700), and estimates still climbing from zero.</li>
-    <li>Fix: subtract the best rule's daily reward (policy unchanged) plus a linearly decaying learning rate. Final gaps become 0.35% and 0.22%. Be careful: the last-third average is 0.65% and 0.86%, a fairer number.</li>
-    <li>Still not perfect: near-tied orders keep flipping (38% and 16% of shelves between checkpoints), though now they cost little.</li>
-    <li>These DQN runs were done by one person (5 seeds); nobody has re-run them.</li></ul>
+    <h4>Marcos · about 0:45</h4>
+    <ul><li>Same shop, same reward: only the learner changes. The network maps a shelf to 11 values, one per possible order.</li>
+    <li>Two networks: the online one learns every 4 days from a random batch of 64 remembered days; the target network is a frozen copy used to compute the learning target, refreshed every 1,000 days. That keeps the target from moving every step.</li>
+    <li>Exploration: fully random at first, down to 5% random after the first fifth of training. Learning starts after 5,000 days in memory.</li>
+    <li>Episodes are cut at 500 days; the cut is a time limit, so the learner still looks past it (it bootstraps).</li>
+    <li>Two of these settings change after the next slide: that is the story.</li></ul>
   </aside>
 </section>
 
-<section class="slide" data-who="Marcos" data-time="1:00">
-  <span class="chip"><b>M</b>Marcos · E6b</span>
-  <h2>No perfect plan at 8 days. Does DQN win?</h2>
+<section class="slide" data-who="Marcos" data-time="0:45">
+  <span class="chip"><b>M</b>Marcos · 3 · first results at 3 days</span>
+  <h2>First try: close fast, then it wobbled</h2>
   <div class="row" style="flex:1; gap:26px">
-    <div class="card" style="flex:1.2; padding:14px"><div id="e6bchart"></div></div>
+    <div class="card" style="flex:1.3; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">Gap to the perfect plan (true value V*)</h3><div id="m6first"></div>
+      <div class="legend" style="margin:4px 0 0 8px"><span><i style="background:var(--blue)"></i>oldest first</span><span><i style="background:var(--crust)"></i>freshest first</span><span><i style="background:var(--ink); height:3px"></i>best rule, freshest first (dotted)</span></div></div>
+    <div class="col" style="flex:1; gap:12px">
+      <div class="card"><div class="small" style="color:var(--ink)"><b>Graded exactly:</b> every 10,000 days, DQN's orders on all 121 shelves are scored with the model and compared with V* from DP.</div></div>
+      <div class="card"><div class="lead">Final gap: <b id="m6a"></b></div></div>
+      <div class="card butter"><div class="lead">No better than the simple rule (<b id="m6r"></b>, freshest first). Orders kept flipping: <b id="m6c"></b> of shelves between checks.</div></div>
+    </div>
+  </div>
+  <div class="src">Source: results/M6_dqn_fixes.npz (first try = E6a) · mean of 5 seeds · the untrained network starts above 100%, not shown</div>
+  <aside class="notes">
+    <h4>Marcos · about 0:45</h4>
+    <ul><li>Because 3 days has only 121 shelves, we can grade DQN exactly against the perfect plan from DP. That is why we ran it here first.</li>
+    <li>Within 10,000 days it is a few percent from optimal. Then it never settles: the mean gap jumps between about 3% and 10%, and final runs range from 2% to 6%.</li>
+    <li>Final: 3.8% (oldest first, where the rule is already perfect) and 4.3% (freshest first, where the rule is 4.5% short). So no real gain over the rule.</li>
+    <li>Churn: between checks 10,000 days apart, the chosen order changed on 76% (oldest first) and 33% (freshest first) of shelves.</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Marcos" data-time="1:05">
+  <span class="chip"><b>M</b>Marcos · 4 · what went wrong</span>
+  <h2>Two problems, two small fixes</h2>
+  <div class="row" style="flex:1; gap:24px">
+    <div class="card" style="flex:1.15; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">Freshest first, gap to the perfect plan</h3><div id="m6chart"></div>
+      <div class="legend" style="margin:4px 0 0 8px"><span><i style="background:var(--gone)"></i>first try</span><span><i style="background:var(--fresh)"></i>with both fixes</span><span><i style="background:var(--ink); height:3px"></i>best rule (dotted)</span></div></div>
+    <div class="col" style="flex:1; gap:12px">
+      <div class="card"><div class="small" style="color:var(--ink)"><b class="bad">Problem 1:</b> values start at 0 but must climb to about 1,400 to 1,700, so every update shifts them all.<br><b class="good">Fix:</b> subtract the best rule's daily reward. Values start near the right level; the best order does not change.</div></div>
+      <div class="card"><div class="small" style="color:var(--ink)"><b class="bad">Problem 2:</b> the best and second-best order differ by only 0.03% to 0.3% of the value, less than the noise.<br><b class="good">Fix:</b> let the learning rate fall from 5 × 10⁻⁴ to 0 over training.</div></div>
+      <div class="card butter"><div class="small" style="color:var(--ink)"><b>How we found it:</b> we compared DQN's values with the exact Q* every 20,000 days.</div></div>
+    </div>
+  </div>
+  <div class="src">Source: results/M6_dqn_fixes.npz, M6_dqn_fixes.json · Stable-Baselines3 DQN, 5 seeds · band = lowest to highest seed</div>
+  <aside class="notes">
+    <h4>Marcos · about 1:05</h4>
+    <ul><li>Having the exact Q* let us look inside the network instead of guessing.</li>
+    <li>Problem 1: Q-values had to grow from 0 to about 1,400 to 1,700 (γ = 0.99, so about 100 days of reward). While they drift, the ranking of orders keeps flipping. Subtracting a constant from every reward shifts every Q-value by the same amount, so the best policy is unchanged.</li>
+    <li>Problem 2: the median gap between the best and second-best order is 0.48 (oldest first) and 4.24 (freshest first) on values of about 1,700 and 1,400. Constant-step updates are noisier than that. A learning rate decaying to 0 lets it settle.</li>
+    <li>Each fix alone helps; together they work best. Churn halves: 76% to 38% (oldest first), 33% to 16% (freshest first).</li></ul>
+  </aside>
+</section>
+
+<section class="slide" data-who="Marcos" data-time="0:50">
+  <span class="chip"><b>M</b>Marcos · 5 · final results</span>
+  <h2>Near-perfect at 3 days, better than the rule at 8</h2>
+  <div class="row" style="flex:1; gap:24px">
     <div class="col" style="flex:1; gap:14px">
-      <div class="card butter"><div class="lead"><b>Freshest first:</b> DQN beats the best rule on all 5 runs, <b id="e6bl"></b> reward per day.</div></div>
-      <div class="card"><div class="lead"><b>Oldest first:</b> slightly behind, <b id="e6bf"></b>. Expected: the rule is already optimal there.</div></div>
-      <p class="small">About 19 million shelves. 500,000 days of practice. Same customers for DQN and rule: 20 × 1,000 days.</p>
+      <div class="card"><h3>3 days · graded exactly</h3>
+        <div class="row" style="gap:36px; margin-top:10px"><div><div class="small">oldest first</div><div class="mid blue" id="m6ff"></div></div><div><div class="small">freshest first</div><div class="mid crust" id="m6lf"></div></div></div>
+        <p class="small" style="margin-top:10px">Gap to the perfect plan at the end; first try was <b id="m6b"></b>. Averaged over the last third: <b id="m6l"></b>.</p></div>
+      <div class="card butter"><div class="lead"><b>8 days, freshest first:</b> DQN beats the best rule on all 5 runs, <b id="e6bl"></b> reward per day.</div></div>
+      <p class="small"><b>Oldest first:</b> <b id="e6bf"></b>. Expected: the rule is already optimal there.</p>
     </div>
+    <div class="card" style="flex:1; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">8 days (19.5 million shelves): DQN − best rule</h3><div id="e6bchart"></div></div>
   </div>
-  <div class="src">Source: results/E6b_dqn_m8.json · mean difference in reward per day with 95% range · the rule's level and DQN's checkpoint were chosen on other customers</div>
+  <div class="src">Source: results/M6_dqn_fixes.npz, E6b_dqn_m8.json · 8 days: 500,000 days of practice, same customers for DQN and rule (20 × 1,000 days), 95% range over 5 seeds</div>
   <aside class="notes">
-    <h4>Marcos · about 1:00</h4>
-    <ul><li>Freshest first: DQN +0.19 reward per day (±0.04), about +1.1%, with less waste (0.6% against 0.8%) and more customers served (96.1% against 94.9%).</li>
-    <li>Careful on money: real profit is slightly lower for DQN under freshest-first (17.64 against 17.69). The reward includes the waste and lost-sale penalties.</li>
-    <li>Oldest first: DQN ends 0.06 behind (±0.02). Not a surprise.</li>
-    <li>One run of the experiment, one person, 5 seeds; the practice curve was still rising when we stopped.</li></ul>
-  </aside>
-</section>
-
-<section class="slide" data-who="Marcos" data-time="0:40">
-  <span class="chip"><b>M</b>Marcos · reality check</span>
-  <h2>Do real bread customers look like Poisson(5)?</h2>
-  <div class="row" style="flex:1; gap:26px">
-    <div class="card" style="flex:1.3; padding:14px"><div id="m2chart"></div>
-      <div class="legend" style="margin:4px 0 0 8px"><span><i style="background:var(--dough); height:12px"></i>real days</span><span><i style="background:var(--crust)"></i>Poisson</span><span><i style="background:var(--blue)"></i>negative binomial</span></div></div>
-    <div class="col compact" style="flex:1; gap:12px">
-      <div class="card"><div class="lead">One bread item, one store, <b id="m2d"></b> days of 2017 sales. Mean <b id="m2l"></b> a day (we assume 5).</div></div>
-      <div class="card"><div class="lead">The variance is <b id="m2v"></b>× the mean (Poisson: exactly 1×). More than 10 loaves on <b class="bad" id="m2o"></b> of days, against <b id="m2p"></b> for Poisson.</div></div>
-      <div class="card butter"><div class="lead"><b>Decision:</b> keep λ = 5. Every result uses it.</div></div>
-    </div>
-  </div>
-  <div class="src">Source: results/M2_demand_fit.json, data/favorita_store51_item153398_2017.csv · sales are not demand: empty shelves hide the true demand</div>
-  <aside class="notes">
-    <h4>Marcos · about 40 s</h4>
-    <ul><li>Kaggle Favorita, store 51, bakery item 153398, 226 days, sold every day, closest to 5 a day.</li>
-    <li>Poisson fit: λ=5.83. Variance over mean 1.75, so over-dispersed; the negative binomial fits better (lower AIC). Weekday matters too, from 4.6 on Thursdays to 7.3 on Wednesdays.</li>
-    <li>Why we kept λ=5: all earlier results use it; switching means reruns and a change to shared code. We use the fit as a reality check and for the Q&A.</li>
-    <li>Limits: sales understate demand when the shelf is empty; we chose a product that sold every day, so it is probably steadier than most.</li></ul>
+    <h4>Marcos · about 0:50</h4>
+    <ul><li>3 days, with both fixes: 0.35% (oldest first) and 0.22% (freshest first) from the perfect plan. Be fair: the learning rate reaches 0 at the end, which flatters the last number; the last-third average is 0.65% and 0.86%.</li>
+    <li>8 days: no perfect plan to compare with, so we compare with the best "top up to S" rule on exactly the same customers. Freshest first: +0.19 reward per day (±0.04, about +1.1%), waste 0.8% to 0.6%, customers served 94.9% to 96.1%.</li>
+    <li>Careful on money: real profit is level with the rule (17.64 against 17.69). The gain comes from the waste and lost-sale penalties in the reward.</li>
+    <li>Oldest first: 0.06 behind (±0.02); the rule is already optimal, so DQN can only tie it.</li>
+    <li>One person ran these, 5 seeds; the 8-day curve was still rising when we stopped.</li></ul>
   </aside>
 </section>
 
@@ -465,6 +502,28 @@ body:hover #hud, body.hud #hud { opacity:1; }
   <aside class="notes"><h4>Backup</h4><ul><li>Use if asked about validation.</li></ul></aside>
 </section>
 
+
+<section class="slide" data-who="Backup" data-time="backup">
+  <span class="chip"><b>B</b>Backup · real demand</span>
+  <h2>Do real bread customers look like Poisson(5)?</h2>
+  <div class="row" style="flex:1; gap:26px">
+    <div class="card" style="flex:1.3; padding:14px"><div id="m2chart"></div>
+      <div class="legend" style="margin:4px 0 0 8px"><span><i style="background:var(--dough); height:12px"></i>real days</span><span><i style="background:var(--crust)"></i>Poisson</span><span><i style="background:var(--blue)"></i>negative binomial</span></div></div>
+    <div class="col compact" style="flex:1; gap:12px">
+      <div class="card"><div class="lead">One bread item, one store, <b id="m2d"></b> days of 2017 sales. Mean <b id="m2l"></b> a day (we assume 5).</div></div>
+      <div class="card"><div class="lead">The variance is <b id="m2v"></b>× the mean (Poisson: exactly 1×). More than 10 loaves on <b class="bad" id="m2o"></b> of days, against <b id="m2p"></b> for Poisson.</div></div>
+      <div class="card butter"><div class="lead"><b>Decision:</b> keep λ = 5. Every result uses it.</div></div>
+    </div>
+  </div>
+  <div class="src">Source: results/M2_demand_fit.json, data/favorita_store51_item153398_2017.csv · sales are not demand: empty shelves hide the true demand</div>
+  <aside class="notes">
+    <h4>Backup · Marcos</h4>
+    <ul><li>Kaggle Favorita, store 51, bakery item 153398, 226 days, sold every day, closest to 5 a day.</li>
+    <li>Poisson fit: λ=5.83. Variance over mean 1.75, so over-dispersed; the negative binomial fits better (lower AIC). Weekday matters too, from 4.6 on Thursdays to 7.3 on Wednesdays.</li>
+    <li>Why we kept λ=5: all earlier results use it; switching means reruns and a change to shared code. We use the fit as a reality check and for the Q&A.</li>
+    <li>Limits: sales understate demand when the shelf is empty; we chose a product that sold every day, so it is probably steadier than most.</li></ul>
+  </aside>
+</section>
 </div>
 
 <div id="hud"><button id="prev">◀</button><span id="who"></span><span id="count"></span><div id="bar"><i></i></div><span id="timer">0:00</span><button id="tbtn">Timer</button><button id="nbtn">Notes</button><button id="next">▶</button></div>
@@ -599,13 +658,25 @@ function e5chart(el) {
   setText('e5g', 'from ' + pct(d.qlGapPct[1]) + ' (3 days) to ' + pct(d.qlGapPct[4]));
   setText('e5c', d.qlCoverage[4] + '%');
 }
+function m6first(el) {
+  // First DQN try (E6a) at 3 days, both customer types; the untrained point (step 0) is left out.
+  var F = D.m6.FIFO, L = D.m6.LIFO, x = steps(F.steps.slice(1), 1e5);
+  function se(o, c) { return { x: x, y: o.mean.slice(1), color: c }; }
+  lineChart(el, { w: 600, h: 290, x0: 0, x1: 3, y0: 0, y1: 16, xt: ticks(0, 3, 3, function (v) { return v; }), yt: ticks(0, 16, 4, function (v) { return v + '%'; }), xl: 'days of practice (100,000s)', yl: 'gap to the perfect plan',
+    series: [se(F.baseline, C.blue), se(L.baseline, C.crust)], hlines: [{ v: L.rule, color: C.ink }] });
+  setText('m6a', pct(F.baseline.final, 1) + ' (oldest first), ' + pct(L.baseline.final, 1) + ' (freshest first)');
+  setText('m6r', pct(L.rule, 1));
+  setText('m6c', Math.round(100 * F.churn.baseline) + '% and ' + Math.round(100 * L.churn.baseline) + '%');
+}
 function m6chart(el) {
-  var d = D.m6.LIFO, x = steps(d.steps, 1e5);
-  function se(o, c) { return { x: x, y: o.mean, lo: o.lo, hi: o.hi, color: c }; }
+  // Freshest first: first try against both fixes; the untrained point (step 0) is left out.
+  var d = D.m6.LIFO, F = D.m6.FIFO, x = steps(d.steps.slice(1), 1e5);
+  function cap(a) { return a.slice(1).map(function (v) { return Math.min(v, 16); }); }   // band clipped at the top of the axis
+  function se(o, c) { return { x: x, y: o.mean.slice(1), lo: o.lo.slice(1), hi: cap(o.hi), color: c }; }
   lineChart(el, { w: 600, h: 290, x0: 0, x1: 3, y0: 0, y1: 16, xt: ticks(0, 3, 3, function (v) { return v; }), yt: ticks(0, 16, 4, function (v) { return v + '%'; }), xl: 'days of practice (100,000s)', yl: 'gap to the perfect plan',
     series: [se(d.baseline, C.gone), se(d.both, C.fresh)], hlines: [{ v: d.rule, color: C.ink }] });
-  var F = D.m6.FIFO;
-  setText('m6f', pct(F.baseline.final, 1) + ' to ' + pct(F.both.final, 2) + ' (oldest first), ' + pct(d.baseline.final, 1) + ' to ' + pct(d.both.final, 2) + ' (freshest)');
+  setText('m6ff', pct(F.both.final, 2)); setText('m6lf', pct(d.both.final, 2));
+  setText('m6b', pct(F.baseline.final, 1) + ' and ' + pct(d.baseline.final, 1));
   setText('m6l', pct(F.both.last3, 2) + ' and ' + pct(d.both.last3, 2));
 }
 function e6bchart(el) {
@@ -750,7 +821,7 @@ try {
   shelfDemo(); fillNumbers();
   heat($('heatF'), D.e1.FIFO.opt); heat($('heatL'), D.e1.LIFO.opt);
   e8chart($('e8chart')); e2chart($('e2F'), 'FIFO'); e2chart($('e2L'), 'LIFO'); e2note(); e3chart($('e3chart'));
-  e7chart($('e7F'), 'FIFO'); e7chart($('e7L'), 'LIFO'); e5chart($('e5chart')); m6chart($('m6chart')); e6bchart($('e6bchart')); m2chart($('m2chart'));
+  e7chart($('e7F'), 'FIFO'); e7chart($('e7L'), 'LIFO'); e5chart($('e5chart')); m6first($('m6first')); m6chart($('m6chart')); e6bchart($('e6bchart')); m2chart($('m2chart'));
 } catch (err) { console.error(err); document.title = 'ERROR: ' + err.message; }
 fit();
 var h = (location.hash || '').replace('#', '').split('.');
