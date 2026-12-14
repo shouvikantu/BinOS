@@ -263,79 +263,83 @@ body:hover #hud, body.hud #hud { opacity:1; }
 <!-- ============================ REY ============================ -->
 <section class="slide" data-who="Rey" data-time="1:00">
   <span class="chip"><b>R</b>Rey · learning without the model</span>
-  <h2>Now remove the rulebook. Can learners find the plan from experience?</h2>
+  <h2>Can we learn the ordering policy without knowing the model?</h2>
   <div class="row" style="flex:1">
-    <div class="card grow"><h3 class="blue">Monte Carlo control</h3><p class="lead" style="margin-top:8px">Play 500 days, then credit each choice with the return that followed. Update from the first 300 days.</p></div>
-    <div class="card grow"><h3 class="berry">SARSA</h3><p class="lead" style="margin-top:8px">Learn every day. Target uses the next action it actually takes (on-policy).</p><p class="small" style="margin-top:10px">Q ← Q + α(r + γQ(s′,a′) − Q)</p></div>
-    <div class="card grow"><h3 class="crust">Q-learning</h3><p class="lead" style="margin-top:8px">Learn every day. Target uses the best next action (off-policy).</p><p class="small" style="margin-top:10px">Q ← Q + α(r + γ max Q(s′,·) − Q)</p></div>
+    <div class="card grow"><h3 class="blue">Monte Carlo control</h3><p class="lead" style="margin-top:8px">Learn from sampled returns after 500 days. Update every visit in the first 300 days.</p><p class="small" style="margin-top:10px">Q ← Q + α(Gₜ − Q)</p></div>
+    <div class="card grow"><h3 class="berry">SARSA</h3><p class="lead" style="margin-top:8px">Bootstrap from the next action actually taken (on-policy).</p><p class="small" style="margin-top:10px">Q ← Q + α(r + γQ(s′,a′) − Q)</p></div>
+    <div class="card grow"><h3 class="crust">Q-learning</h3><p class="lead" style="margin-top:8px">Bootstrap from the best estimated next action (off-policy).</p><p class="small" style="margin-top:10px">Q ← Q + α(r + γ max Q(s′,·) − Q)</p></div>
   </div>
-  <div class="card dough"><div class="lead">All three written <b>from scratch in NumPy</b>. 1,000,000 days each, ε from 1.0 to 0.05, α = 0.1, 5 seeds. Every checkpoint is graded <b>exactly</b> against the perfect plan.</div></div>
+  <div class="card dough"><div class="lead">All three written <b>from scratch in NumPy</b>. 1,000,000 days each, ε from 1.0 to 0.05, α = 0.1, 5 seeds. γ = 0.99. <b>Model-free training; exact model-based evaluation.</b></div></div>
   <aside class="notes">
     <h4>Rey · about 1:00</h4>
-    <ul><li>Same Bellman idea, three ways to estimate it. MC waits for the end of an episode; SARSA and Q-learning bootstrap.</li>
-    <li>Exploring starts for MC: uniform state and uniform first action. 500-day episodes, update the first 300 so each return sees at least 200 future days.</li>
-    <li>Grading is exact: for each checkpoint's greedy policy we compute its true discounted value with the model, so there is no simulation noise in the curves.</li></ul>
+    <ul><li>All three learn Q(s,a), the expected discounted return of an order. MC uses sampled returns; SARSA and Q-learning bootstrap from current estimates.</li>
+    <li>MC uses uniform exploring starts and every-visit updates on the first 300 of 500 days, reducing (not eliminating) truncation bias.</li>
+    <li>Matched interaction budgets, five seeds per issuing strategy, epsilon decays over the first half of training. Equal interactions do not mean equal numbers of updates.</li>
+    <li>At each checkpoint we evaluate the greedy policy exactly using the known model, averaged over uniform initial states. The learners never receive transition probabilities during training.</li></ul>
   </aside>
 </section>
 
 <section class="slide" data-who="Rey" data-time="1:30">
   <span class="chip"><b>R</b>Rey · E2</span>
-  <h2>Q-learning gets within a few percent. The others lag.</h2>
+  <h2>Q-learning leads; Monte Carlo is sensitive to step size.</h2>
   <div class="row" style="flex:1; gap:22px">
     <div class="card" style="flex:1; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">Oldest first</h3><div id="e2F"></div></div>
     <div class="card" style="flex:1; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">Freshest first</h3><div id="e2L"></div></div>
   </div>
   <div class="row" style="align-items:center; gap:30px">
     <div class="legend"><span><i style="background:var(--crust)"></i>Q-learning</span><span><i style="background:var(--berry)"></i>SARSA</span><span><i style="background:var(--blue)"></i>Monte Carlo</span></div>
-    <div class="small grow" id="e2note"></div>
+    <div class="small grow" id="e2note" style="display:none"></div><div class="small grow"><b>Final Q-learning gap: 2.5% FIFO / 3.6% LIFO.</b><br>Adaptive step size reduces MC’s mean final gap by about 82% in both settings.</div>
   </div>
-  <div class="src">Source: results/E2_tabular_main.npz · gap = how far the greedy policy's value is below the perfect plan, % of mean V*, mean ± 95% CI over 5 seeds</div>
+  <div class="src">Source: E2_tabular_main.npz, MC_stability.npz · curves: α = 0.1; gap as % of mean V*; pointwise 95% CI, 5 seeds (display clipped to 0–100%)</div>
   <aside class="notes">
     <h4>Rey · about 1:30</h4>
-    <ul><li>Final gaps after 1M days: Q-learning 2.5% (oldest first) and 3.6% (freshest). SARSA 19.8% and 13.2%. Monte Carlo 42% and 64%.</li>
-    <li>Step size matters a lot. A decaying step (1/N^0.6) helps MC and SARSA but makes Q-learning worse (8.1% and 6.9%).</li>
-    <li>Monte Carlo is noisy: one unlucky 500-day story misleads it. This is expected.</li>
-    <li>Hold back on explaining why Q-learning wins here: we did not test the reason.</li></ul>
+    <ul><li>Lower is better: the curves show the exact discounted gap relative to mean V*, not daily reward. The shaded bands are pointwise 95% confidence intervals across five seeds; the initial gap exceeds the displayed range.</li>
+    <li>At the common step size 0.1, final gaps (FIFO/LIFO): Q-learning 2.5%/3.6%, SARSA 19.8%/13.2%, MC about 42%/64%.</li>
+    <li>One MC LIFO policy ordered zero when inventory was empty and remained trapped there during greedy evaluation. Sampled-return noise with a constant step size is a plausible contributor, not an isolated causal proof.</li>
+    <li>We tested 0.01 and N⁻⁰·⁶ as alternatives for all three algorithms. Adaptive steps reduced MC's final gaps to 7.5%/11.3% (about 82% lower), also helped SARSA, but worsened Q-learning (8.1%/6.9%). Same seeds used for tuning and evaluation; no independent validation.</li></ul>
   </aside>
 </section>
 
 <section class="slide" data-who="Rey" data-time="1:00">
   <span class="chip"><b>R</b>Rey · E3</span>
-  <h2>Where do the mistakes sit?</h2>
+  <h2>A few inventory states account for most of the gap.</h2>
   <div class="row" style="flex:1; gap:26px">
     <div class="card" style="flex:1.6; padding:14px"><div id="e3chart"></div></div>
     <div class="col" style="flex:1; gap:16px">
-      <div class="card butter"><div class="lead">The <b>10 worst shelves out of 121</b> carry <b id="e3rng"></b> of each learner's total shortfall.</div></div>
-      <div class="card"><div class="lead">The shortfall is concentrated, not spread out.</div></div>
-      <p class="small">Each mistake is weighted by how often the learned policy actually visits that shelf (exact discounted occupancy). The parts add up to the exact gap.</p>
+      <div class="card butter"><div class="lead">The <b>10 largest state contributions</b> account for <b id="e3rng"></b> of the gap (mean shares across seeds).</div></div>
+      <div class="card"><div class="lead"><b>Cost × discounted occupancy</b><br><span class="small">A costly mistake matters more when the learned policy visits that state often.</span></div></div>
+      <p class="small">The contributions sum to the exact gap. Verified for all 30 policies; maximum numerical error 2.36 × 10⁻¹¹.</p>
     </div>
   </div>
   <div class="src">Source: results/E3_discounted_occupancy.npz · mean over 5 seeds, three learners, both customer types</div>
   <aside class="notes">
     <h4>Rey · about 1:00</h4>
-    <ul><li>Shelves sorted worst first; the curve is the running share of the total gap. It climbs steeply: ten shelves explain 77% to 99%.</li>
-    <li>Good news: learners are right almost everywhere. Bad news: a handful of shelves cost nearly everything, so the average hides the problem.</li>
-    <li>The decomposition adds up to the exact gap to about 10⁻¹¹, which is how we know the accounting is right.</li></ul>
+    <ul><li>For each seed, rank states by their contribution to the gap, then average the cumulative shares. The ten states need not be the same across seeds. Across the six algorithm/issuing groups, the top ten explain about 77–99%.</li>
+    <li>Local loss L(s) = V*(s) − Q*(s,π(s)). Multiply by the learned policy's normalized discounted occupancy d(s) and divide by 1−γ. The sum equals the uniform-start discounted gap.</li>
+    <li>This is why uniform action loss can be misleading. Concentration of loss does not prove that the agent selects optimal actions in all other states.</li>
+    <li>We verified this identity for all 30 final policies; maximum discrepancy 2.36 × 10⁻¹¹.</li></ul>
   </aside>
 </section>
 
 <section class="slide" data-who="Rey" data-time="1:15">
   <span class="chip"><b>R</b>Rey · E7</span>
-  <h2>Does the learner need to know how old each loaf is?</h2>
+  <h2>Less information speeds up learning, but at a cost.</h2>
   <div class="row" style="flex:1; gap:22px">
     <div class="card" style="flex:1; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">Oldest first</h3><div id="e7F"></div></div>
     <div class="card" style="flex:1; padding:14px"><h3 style="margin:0 0 4px 8px; font-size:21px">Freshest first</h3><div id="e7L"></div></div>
   </div>
   <div class="row" style="align-items:center; gap:30px">
     <div class="legend"><span><i style="background:var(--crust)"></i>sees ages</span><span><i style="background:var(--ink)"></i>sees only the total</span></div>
-    <div class="card butter grow" style="padding:12px 20px"><div class="lead" style="font-size:22px"><b>Hypothesis not supported.</b> The total-only learner keeps up; the difference is within luck.</div></div>
+    <div class="card butter grow" style="padding:12px 20px"><div class="lead" style="font-size:22px"><b>83% fewer Q-values.</b> Total-only reaches the target earlier; age-aware is more stable late.</div></div>
   </div>
-  <div class="src">Source: results/E7_representation_main.npz · Q-learning, 1,000,000 days, 5 seeds · 95% range of the difference includes 0 in both cases</div>
+  <div class="src">Source: results/E7_representation_main.npz · Q-learning, 1,000,000 days, 5 seeds · paired 95% CI for final difference includes zero in both settings; curves clipped to 0–40%</div>
   <aside class="notes">
     <h4>Rey · about 1:15</h4>
-    <ul><li>We expected age to matter under freshest-first customers, where the perfect plan depends on the age mix. After 1M days it does not show.</li>
-    <li>Final gaps: sees ages 2.5% and 3.6%; total only 1.7% and 3.2%. The 95% range of the difference is about −0.9 to +2.7 points (oldest first) and −0.4 to +1.4 (freshest first): it includes zero.</li>
-    <li>Be honest: this is a negative result at this amount of practice, with 5 seeds. We do not claim age never matters. A smaller table is faster to learn, which may be one reason; untested.</li></ul>
+    <ul><li>Age-aware sees (x₁,x₂); total-only sees x₁+x₂. This reduces possible Q-values from 1,331 to 231 (82.6%). Different age mixes may have different rewards and transitions: state aliasing.</li>
+    <li>First observed gap ≤100 (absolute discounted units, exploratory threshold): FIFO 219k vs 29k interactions, LIFO 110k vs 31k (age-aware vs total-only; means across five seeds).</li>
+    <li>Last 100k interactions: FIFO mean gaps 58.26 vs 58.34; LIFO 56.61 vs 90.14. Total-only had more than twice the mean within-seed checkpoint variability in both settings.</li>
+    <li>Final gaps in percent: age-aware 2.5%/3.6%, total-only 1.7%/3.2%. Paired 95% intervals include zero (FIFO −0.92 to +2.67, LIFO −0.38 to +1.36 percentage points). This is not evidence of equivalence or universal superiority. Early and late metrics are exploratory.</li>
+    <li>Hand over: smaller representations help, but information loss and growing state spaces remain challenges. Marcos will show why we move to DQN.</li></ul>
   </aside>
 </section>
 
