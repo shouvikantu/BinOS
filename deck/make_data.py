@@ -29,6 +29,81 @@ def band(curves, v_star_mean, every=4):
     return r(mean[sl], 2), r(ci[sl], 2)
 
 
+DQN_KEYS = ("learning_rate", "buffer_size", "learning_starts", "batch_size", "gamma", "train_freq", "gradient_steps",
+            "target_update_interval", "exploration_fraction", "exploration_final_eps")
+
+
+def dqn_settings():
+    """SB3's DQN defaults and our M6 settings, side by side. No number here is typed by hand."""
+    import inspect
+    import gymnasium as gym
+    import stable_baselines3 as sb3
+
+    sig = inspect.signature(sb3.DQN.__init__).parameters
+    default = {k: sig[k].default for k in DQN_KEYS}
+    # The signature leaves net_arch as None; SB3 picks the layers when it builds the network,
+    # so build a throwaway model with default settings (tiny buffer to save memory) and read them back.
+    probe = sb3.DQN("MlpPolicy", gym.make("CartPole-v1"), buffer_size=1)
+    default["net_arch"] = list(probe.policy.net_arch)
+    lib = {"max_grad_norm": sig["max_grad_norm"].default,        # gradient-norm clip
+           "tau": sig["tau"].default,                            # 1.0 = hard copy into the target network
+           "eps_start": sig["exploration_initial_eps"].default,
+           "optimizer": type(probe.policy.optimizer).__name__,   # Adam
+           # the loss is not a setting: it is written into DQN.train(), so look it up there
+           "loss": "Huber" if "smooth_l1_loss" in inspect.getsource(sb3.DQN.train) else "see DQN.train",
+           # the replay buffer keeps bootstrapping at a time-limit cut when this is True
+           "timeouts": inspect.signature(sb3.common.buffers.ReplayBuffer.__init__).parameters["handle_timeout_termination"].default}
+
+    j6 = json.load(open(R / "M6_dqn_fixes.json"))
+    base, fixed = j6["base_dqn_kwargs"], j6["variants"]["both"]      # "both" = the two M6 fixes together
+    ours = {k: base[k] for k in DQN_KEYS}
+    ours["net_arch"] = base["policy_kwargs"]["net_arch"]
+    ours["lr_end"] = float(fixed["lr"].split("->")[1]) if "linear" in fixed["lr"] else None   # "linear 5e-4 -> 0"
+    ours["reward_offset"] = bool(fixed["offset"])
+    # M6 reuses E6a's run_one, so its reward scale is the one E6a saved.
+    ours["reward_scale"] = json.load(open(R / "E6a_dqn_m3.json"))["reward_scale"]
+    # Training length at both shelf lives (not an SB3 setting: it is passed to learn()).
+    j6a, j8 = json.load(open(R / "E6a_dqn_m3.json")), json.load(open(R / "E6b_dqn_m8.json"))
+    train = {"m3": j6["total_steps"], "m8": j8["total_steps"], "seeds": len(j6["seeds"]),
+             "maxDays": j6a["max_days"], "maxDays8": j8["max_days"], "evalRuns": len(j8["eval_seeds"]), "evalDays": j8["days"]}
+    return {"sb3": sb3.__version__, "default": default, "ours": ours, "train": train, "lib": lib}
+
+
+def e6b_runs(iss):
+    """DQN minus best rule at m = 8, per training run: mean over the 20 evaluation runs (same demand for both).
+    The 95% interval is over the 5 training runs (t, 4 degrees of freedom), not over the evaluation runs."""
+    z = np.load(R / "E6b_dqn_m8.npz")
+    per_run = (z[f"{iss}_dqn_final_reward"] - z[f"{iss}_rule_reward"][None, :]).mean(axis=1)
+    half = T95 * per_run.std(ddof=1) / np.sqrt(len(per_run))
+    return {"runs": r(per_run, 3), "mean": round(float(per_run.mean()), 3), "ci": round(float(half), 3)}
+
+
+def action_gaps():
+    """Q*(s, best) - Q*(s, second best) over the 121 states at m = 3, from E1's exact Q*."""
+    e1 = np.load(R / "E1_dp.npz"); j6 = json.load(open(R / "M6_dqn_fixes.json"))["action_gaps"]
+    out = {}
+    for iss in ("FIFO", "LIFO"):
+        q = np.sort(e1[f"{iss}_Q"], axis=1)
+        gaps = q[:, -1] - q[:, -2]
+        assert round(float(np.median(gaps)), 2) == j6[iss]["median_action_gap"], "E1 and M6 disagree on the median gap"
+        out[iss] = {"gaps": r(gaps, 3), "median": j6[iss]["median_action_gap"], "level": j6[iss]["mean_abs_Q"]}
+    return out
+
+
+def m6_ablation():
+    """Final gap, mean over the last 10 checkpoints (days 210k-300k) and churn, for the four M6 variants."""
+    z = np.load(R / "M6_dqn_fixes.npz"); j = json.load(open(R / "M6_dqn_fixes.json"))["summary"]
+    out = {}
+    for iss in ("FIFO", "LIFO"):
+        out[iss] = {}
+        for v in ("baseline", "offset", "lr_decay", "both"):
+            a = z[f"{iss}_{v}_gap_pct"]
+            out[iss][v] = {"final": round(float(a[:, -1].mean()), 2), "last10": round(float(a[:, -10:].mean()), 2),
+                           "churn": round(j[iss][v]["churn"], 2)}
+        out[iss]["last10From"] = int(z[f"{iss}_steps"][-10])
+    return out
+
+
 def build():
     D = {"sources": {}}
     # ---- E1: exact solution
@@ -107,6 +182,11 @@ def build():
                "qlGapPct": [round(100 * float(g) / x["optimal_value_mean"], 1) for g, x in zip(ql["final_gap"], dp)],
                "qlCoverage": [round(100 * float(c)) for c in ql["coverage"]],
                "qlWithin": [int(x) for x in ql["final_successful_seeds"]]}
+    q_run = json.load(open(R / "E5_ql_graded_m3_main.json"))[0]
+    p8 = json.load(open(R / "E6b_dqn_m8.json"))["params"]
+    D["e5"].update({"qlIssuing": q_run["issuing"], "qlThreshold": q_run["threshold"],
+                    "qlSeeds": len(json.load(open(R / "E5_ql_graded_m3_main.json"))), "qlDays": q_run["training_steps"],
+                    "m8": p8["m"], "statesM8": (p8["Q"] + 1) ** (p8["m"] - 1)})
     D["sources"]["e5"] = "results/E5_dp_scaling.json, results/E5_ql_summary.npz"
     # ---- M6: DQN failure and fix (m = 3)
     m6 = np.load(R / "M6_dqn_fixes.npz")
@@ -126,10 +206,18 @@ def build():
     D["e6b"] = {}
     for iss in ("FIFO", "LIFO"):
         s = jb[iss]
-        D["e6b"][iss] = {"S": s["best_S"], "rule": {k: round(s["rule"][k], 3) for k in ("reward", "profit", "waste_rate", "fill_rate")},
-                         "dqn": {k: round(s["dqn_final"][k], 3) for k in ("reward", "profit", "waste_rate", "fill_rate")},
-                         "diff": round(s["reward_diff_final_vs_rule"]["mean"], 3), "ci": round(s["reward_diff_final_vs_rule"]["ci95"], 3)}
-    D["sources"]["e6b"] = "results/E6b_dqn_m8.json"
+        # 4 decimals as saved: rounding to 3 first turned 17.6452 into 17.645 and then "17.64" on the slide
+        D["e6b"][iss] = {"S": s["best_S"], "rule": {k: s["rule"][k] for k in ("reward", "profit", "waste_rate", "fill_rate")},
+                         "dqn": {k: s["dqn_final"][k] for k in ("reward", "profit", "waste_rate", "fill_rate")},
+                         "diff": round(s["reward_diff_final_vs_rule"]["mean"], 3)}
+        D["e6b"][iss].update(e6b_runs(iss))   # runs, mean, ci: 95% interval over the 5 training runs
+    D["sources"]["e6b"] = "results/E6b_dqn_m8.json, E6b_dqn_m8.npz"
+    D["m6abl"] = m6_ablation()
+    D["gaps"] = action_gaps()
+    D["sources"]["gaps"] = "results/E1_dp.npz (Q*), M6_dqn_fixes.json (action_gaps)"
+    # ---- DQN settings: SB3's defaults (read from the installed library) next to ours (read from M6)
+    D["dqn"] = dqn_settings()
+    D["sources"]["dqn"] = "stable_baselines3.DQN defaults, results/M6_dqn_fixes.json, E6a_dqn_m3.json (reward scale)"
     # ---- M2: real demand
     j2 = json.load(open(R / "M2_demand_fit.json")); z2 = np.load(R / "M2_demand_fit.npz")
     series = np.genfromtxt(ROOT / j2["series_file"], delimiter=",", skip_header=1, usecols=1)
