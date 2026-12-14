@@ -484,3 +484,13 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Corrections while checking the deck against saved results:** the first draft said exact solving "is near our laptop's limit at 7 days" and "waste can be cut by more than half at no profit loss": the first was never measured, the second compared with the wrong baseline. Both rewritten.
 - **Not done:** GitHub Pages is off; Rey and Marcos have not read their sections; no run-through with a timer.
 - **GitHub Pages enabled (2026-12-11, at Shouvik's request)** with `gh api`: source `main`, path `/`, at https://shouvikantu.github.io/BinOS/. The repo was already public. `game/` and `deck/` are not on `main` yet (they sit uncommitted on `guards-and-ticks`), so `/game/` will 404 until that branch is merged.
+
+
+### 2026-12-14 — Three design versions of the talk deck, to choose from
+- **What:** `deck/designs/1-chalkboard.html` (menu board), `2-shop-sign.html` (colour title band, one colour per speaker), `3-pastry-box.html` (pistachio with a striped awning). Built by `deck/designs/build.py` from `deck/designs/source.html`, an exact copy of the team's file (Marcos's branch plus Rey's unpushed edits to slides 7-10).
+- **Constraint (Shouvik):** no information changes. Only colours, fonts and layout styling differ. Checked: outside the styling each version is identical to the source; in the browser all 27 slides have the same text and chart geometry, and nothing overflows.
+- **Fonts:** built into macOS, so no Wi-Fi is needed. On Windows they fall back to other fonts, which was not tested.
+- **One visual difference besides theme:** chart labels now show the colour the chart code gives them (before, a CSS rule painted them all black).
+- **Not done:** no version chosen; `deck/index.html` is unchanged; the content points raised in review (E7 headline, takeaways) are untouched.
+- **Chosen (2026-12-14):** the team likes the pastry box. At Shouvik's request all its boxes are now white (checked: 48 boxes on 27 slides, same content as the source, nothing overflows). The two key-message box styles keep an apricot outline so they still stand out. Not yet copied to `deck/index.html`.
+- **Made the main deck (2026-12-14, Shouvik):** `deck/index.html` is now the pastry box version on top of Marcos's branch plus Rey's edits to slides 7-10. Checked: 27 slides, same content as the team's file, no overflow, 154 tests pass, `deck/make_data.py` rebuilds the same data. The other two designs and the build script stay on Shouvik's computer (`deck/designs/`), not in the repo. Pushed straight to `main`.
