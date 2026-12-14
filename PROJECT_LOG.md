@@ -219,6 +219,140 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Correct, no change needed:** Q-learning (max target) and SARSA (next-action target) updates; every-visit MC with 500-day episodes, update on the first 300 steps, exploring starts with a uniform first action; E2 grades every checkpoint exactly with `policy_value`; E7 lifts the total-stock policy to full states as INTERFACE §4 says and reuses E2's seeds and steps (asserted).
 - **Suggestions (not bugs):** (1) Q starts at 0 while true values are ~1700; the website's JS demo stalled 6% below optimal for that reason, so an optimistic start may help Q-learning (cheap to test). (2) Unvisited states get order 0 in graded policies (argmax of zeros); fine, but worth one line in the report since E2 averages V over all states. (3) `psutil` is imported at top level and pinned (`psutil==7.2.2`) but only used on Windows; the team keeps requirements unpinned. (4) E5 memory: `peak_wset` (Windows) vs `ru_maxrss` (Shouvik's Mac) are not the same measure; say so if both go on one plot. (5) Files start with a UTF-8 byte-order mark; harmless.
 
+### 2026-12-08 — Talk deck: Marcos's slides drafted (Marcos)
+- **Format:** Claude slide deck (team choice). Sources are outside the repo in `Final Project/deck-src/`, because the publish tool reads only files it is allowed to read.
+- **Slides written:** E5 scaling wall, DQN at m=3 (gap 0.35% FIFO / 0.22% LIFO), DQN at m=8 (LIFO +1.1%, FIFO −0.3%), "what failed" (LIFO gap chart, before vs after the fix), causes → fixes, takeaways, and a backup slide on the demand data. Shouvik's and Rey's sections are placeholder slides until H7.
+- **Numbers:** taken only from `results/M6_dqn_fixes.*`, `results/E6b_dqn_m8.*`, `results/E5_dp_scaling.json` and `results/M2_demand_fit.json`. Re-checked per seed: all 5 LIFO seeds beat the rule at m=3 (0.14–0.30% vs 4.50%) and at m=8 (+0.13 to +0.23 reward/day).
+- **Honesty note on the m=8 slide:** under LIFO, accounting profit is level with the rule (17.64 vs 17.69); this is in the source line and the speaker notes.
+
+### 2026-12-10 — Talk deck: DQN settings slide added (Marcos)
+- **Why:** results mean little without the setup behind them, so the audience should see the main settings before the numbers.
+- **What:** a "How we trained DQN" slide, placed before the m=3 results. It shows:
+  - training length: 300k days at m=3, 500k days at m=8, 5 seeds each;
+  - learning rate: 5e-4, decaying linearly to 0 with the fix;
+  - one gradient step every 4 days (batch 64, 100k-day buffer);
+  - target network refreshed every 1,000 days;
+  - exploration ε from 1.0 to 0.05 over the first 20% of training;
+  - network 2×64, γ = 0.99, reward ÷ 50, plus the reward offset.
+- **Source:** every value is read from the settings saved in `results/E6a_dqn_m3.json`, `results/M6_dqn_fixes.json` and `results/E6b_dqn_m8.json`.
+
+### 2026-12-12 — Shared deck (`deck/index.html`): Marcos's slides 11–15 rewritten (Marcos)
+- **Why:** the shared deck's DQN part did not follow the storyline Marcos wants to present.
+- **New order:**
+  1. scaling up (E5), motivating DQN;
+  2. how DQN is set up, with its settings (learning rate, update every 4 days, target network every 1,000 days, exploration, training length);
+  3. first results at m=3 against V* (E6a);
+  4. the two problems and their fixes (M6);
+  5. final results at m=3 and m=8 (M6, E6b).
+- **Kept:** the takeaways slide is unchanged. The Poisson check (M2) moved to the backup slides, with its content unchanged. Total time for this part stays 4:50.
+- **Code:**
+  - new chart `m6first`;
+  - `m6chart` now drops the untrained point (gap above 100%) and clips the seed band at the top of the axis;
+  - one CSS rule for the settings table.
+- **Numbers:** still read from `window.DATA` (built by `deck/make_data.py` from `results/`). The settings come from the result JSONs. No Shouvik or Rey slide changed; the deck loads without script errors.
+- **Problem found:** Marcos's commits did not count as his on GitHub. Git had no `user.email`, so it used a hostname address (`...@eduroamcp.upf.edu`). Fix: set `user.email` to his GitHub noreply address.
+
+### 2026-12-12 — Deck slide 12: SB3 defaults vs our DQN settings (Marcos)
+- **Why:** to show that we used SB3's DQN as it ships and changed only settings, each with its reason.
+- **What:** a 4-column table (Setting | SB3 default | Ours | Why).
+  - The learning-rate and reward rows are bold, since they are the M6 fixes.
+  - Settings equal to SB3's default go in one grey "unchanged" row: γ, train freq., grad. steps, final ε, network.
+  - Caption: "Same algorithm as SB3's DQN: we changed settings, not the method." Speaker notes updated.
+- **No hand-typed numbers.** `deck/make_data.py` has a new `dqn_settings()`:
+  - SB3's defaults come from `inspect.signature(stable_baselines3.DQN.__init__)`;
+  - our values come from `results/M6_dqn_fixes.json` → `base_dqn_kwargs`, plus the `both` variant (learning rate 5e-4 → 0, reward offset);
+  - the table is built in the page from `window.DATA.dqn`.
+- **Two values are not in M6's `base_dqn_kwargs`:**
+  - `net_arch`: the signature says `None`, and SB3 only picks [64, 64] when it builds the network. So the script builds a throwaway default model (CartPole, buffer of 1) and reads `policy.net_arch` back.
+  - Reward scale (÷ 50): M6 does not save it. M6 reuses E6a's `run_one`, so the value is read from `results/E6a_dqn_m3.json`.
+- **Reasons ("Why" column):**
+  - memory size, learning starts and target update come from the comments in `experiments/e6a_dqn_m3.py`;
+  - γ must equal E1's for the exact grading;
+  - batch size and exploration length were never justified or tuned, so the slide says "Our choice, not tuned".
+- **Checked:** rebuilding the data added only the `dqn` block; every other block is identical. The deck loads without script errors, and the slide fits (rendered).
+- **Superseded** the same day by the deck revision below: slide 12 is now a 3-column, 5-row table, with the reasons moved to the speaker notes.
+
+### 2026-12-12 — Deck revision: UPF theme (whole deck) and more evidence on Marcos's slides (Marcos)
+- **Why:** follow the deck revision brief. A sober academic look (UPF red for structure, bakery tones for data), and each of Marcos's slides carries its own evidence.
+- **Theme (styling only, all slides):**
+  - **Colours:**
+    - white background;
+    - UPF red `#C8102E` (Pantone 186, upf.edu/web/marca) only for structure: section label, the rule under each title, callout bars, slide number;
+    - FIFO = crust `#7A4419`, LIFO = wheat `#D49A2A` (text `#9C6B12`);
+    - rule = dashed `#8C857E`, first try = `#BDB6AE`.
+  - **Fonts:** Inter for body, Source Serif 4 for titles. Bricolage Grotesque and Instrument Sans removed.
+  - **Components:**
+    - the pill chips are now red uppercase labels (initial hidden by CSS);
+    - cards have 1px hairlines with no shadow, and butter cards are now callouts with a red left bar;
+    - no decorative circle;
+    - slide number `n / N` bottom right.
+  - **Old colour names:** they stay as aliases, so the markup on Shouvik's and Rey's slides is untouched:
+    - berry → wheat;
+    - blue → slate `#56656D`, a third series colour;
+    - `.good` / `.bad` → ink, so there is no green or red.
+  - **Charts:** shared chart code got new colour constants (`C.*`), lighter gridlines and axes.
+  - **Verified:** Shouvik's, Rey's, the Q&A and the untouched backup sections are byte-identical to `HEAD` (text, numbers, timing, notes, order).
+- **Marcos's slides (11–16, new 14b) rebuilt with assertion titles:**
+  - **11 (scaling):** an E5 table by m; the m = 8 state count is computed as (Q+1)^(m−1) = 19,487,171.
+  - **12 (DQN setup):** a 3-column, 5-row table (SB3 default vs ours), a red dot on the two fixes, one footnote; the reasons are in the notes.
+  - **13 (first try):** both cases with min–max bands, and the LIFO rule at 4.5% of V*.
+  - **14 (diagnosis):** a new histogram of exact action gaps from `E1_dp.npz`. The medians 0.48 / 4.24 match `M6_dqn_fixes.json` (checked by an assert in `make_data.py`).
+  - **14b (new, skippable):** a 4-variant ablation (final gap, mean over the last 10 checkpoints, churn).
+  - **15 (final results):** m = 3 numbers, the fixed m = 8 chart and a business table.
+  - **16 (takeaways):** three numbered findings and a limits line.
+  - **New backups:** "Which DQN we used" (library facts read from SB3) and "DQN: what we can't claim". The real-demand backup got the theme only.
+- **Numbers that moved (slide 15, m = 8):**
+  - **The error bars were mislabelled.** The old `ci` came from `E6b_dqn_m8.json`, an interval over the 20 evaluation runs with the 5 training runs averaged, but the footer said "over 5 seeds". `make_data.py` now computes the interval over the 5 training runs from `E6b_dqn_m8.npz` (t, 4 degrees of freedom):
+    - LIFO: **+0.19 ± 0.04**, the same to two decimals (all 5 runs positive);
+    - FIFO: **−0.06 ± 0.07** (was ± 0.02), so it now **includes 0**, and the text says "level with the rule … within run-to-run noise".
+  - **Rounding:** the FIFO rule reward now shows 17.65 (it showed 17.64: the value was rounded to 3 decimals, 17.6452 → 17.645, then again to 2). `e6b` now keeps the saved 4 decimals.
+  - **Last-10 mean:** for "decay only" under FIFO it shows 1.89, computed from the npz; the json's `last100k_mean_gap_pct` is 1.895.
+- **No hand-typed numbers on Marcos's slides.** Everything comes from `window.DATA`, including the small numbers in titles and captions.
+  - `make_data.py` gained: `e6b_runs`, `action_gaps`, `m6_ablation`; extra E5 fields (issuing rule, threshold, seeds, days, m = 8 states); and library facts in `dqn_settings` (loss, optimizer, clip, τ, timeout handling).
+  - The speaker notes still contain hand-written numbers.
+- **Timing:** the deck total stays 14:05 and Marcos's part stays 4:50 (11 → 0:40, 12 → 0:35, 13 → 0:40, 14 → 0:55, 14b → 0:30, 15 → 0:50, 16 → 0:40). Skipping 14b gives 4:20.
+- **Checked:**
+  - all 24 slides rendered at 1280×720 with no overflow, and no console errors;
+  - `make_data.py` runs cleanly;
+  - every number placeholder on Marcos's slides is filled.
+
+### 2026-12-12 — Deck: simpler titles, slide-12 reasons revealed by click, bigger charts (Marcos)
+- **Why:** Marcos's request: show why each setting changed, use plain titles (no words like "wobble"), and let the charts fill the slides.
+- **Titles (Marcos's slides only):**
+  - 11 "Every extra day of shelf life makes the problem 11× bigger";
+  - 12 "We used standard DQN and changed only its settings";
+  - 13 "First try: close to the best plan early, but it never settled";
+  - 14 "Why: the best orders are nearly tied, and the values were still growing";
+  - 14b "Each fix helps; both together work best";
+  - 15 "At 8 days, DQN beats the rule under LIFO and ties it under FIFO".
+  - "wobble" is also gone from the notes ("keeps jumping around").
+- **Slide 12:**
+  - new "Why" column, revealed one row per click (5 clicks), top to bottom;
+  - the reasons are built in `dqnTable()` from `window.DATA` (e.g. "1,000,000 could never fill in 300k days");
+  - the notes say to click through.
+- **Charts made bigger:** slides 11, 13, 14, 14b and 15 (wider SVGs, and more width for the chart column). On slide 15, "same 20 × 1,000 days" moved from the chart note to the source line.
+- **Checked:**
+  - slides 11–16 and 22 at 1280×720: nothing overflows;
+  - the page title shows no error;
+  - Shouvik's and Rey's slides were not touched.
+
+### 2026-12-14 — Deck: Marcos's part retold as a 5-step story (Marcos)
+- **Why:** Marcos asked for a clear story: 1 why DQN, 2 DQN settings vs SB3, 3 first-run problems and why, 4 the fix, 5 final results and next steps. Keep slides simple. He couldn't read the m = 8 chart (bars + run dots + CI whiskers).
+- **Slides (still 7, still 4:50; titles and section labels follow the 5 steps):**
+  - **1 Why DQN?** The scaling chart plus two big numbers: exact time 0.11 s → 212 s (3 → 6 days), and Q-learning visits only 30% of states at 6 days. The E5 table moved to a backup.
+  - **2 Settings:** unchanged (reasons revealed by click).
+  - **3a First run:** mean lines only (min–max bands removed), plus two big numbers: final gap and churn.
+  - **3b Why:** the histogram is replaced by two cards: near ties (median gap 0.03% / 0.3% of the value) and growing values (0 → about 1,700). Cause 2 appears on click. The histogram moved to a backup.
+  - **4 The fix (new):** the two fixes, plus a before/after chart (first run in grey vs both fixes, per case, from `M6_dqn_fixes.npz`). It also shows the honest last-10-checks numbers (0.65% / 0.86%). The ablation moved to a backup.
+  - **5a Final results:** the m = 8 chart is replaced by two cards (LIFO +0.19 ± 0.04 a day, 5 of 5 runs better; FIFO −0.06 ± 0.07, a tie) above the business table. The m = 3 numbers moved to slide 4.
+  - **5b Learned + next steps:** three findings, and next steps taken from the limits we already list: more seeds and a second person, real demand (1.75×), lead time and products, a plain-DQN baseline at 8 days.
+- **Backups added:** the scaling table, the near-ties histogram, and each fix alone. The deck now has 27 slides.
+- **Numbers:** all still come from `window.DATA`; no new results.
+- **Checked:**
+  - Shouvik's, Rey's, the Q&A and the other backup sections are identical to `HEAD`;
+  - no console error;
+  - slides 11–17 and 25–27 render at 1280×720 without overflow.
+
 ## Results
 - Only numbers saved in `results/` (with settings) go here.
 - **E1 (exact, saved in `results/E1_dp.npz` and `.json`; gamma 0.99, m=3, Q=10, lam=5, p=10, c=6, h=0.5, w=5, b=3, d_max=30, no randomness).** Average daily training reward in the long run from a uniform start:
@@ -350,3 +484,13 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Corrections while checking the deck against saved results:** the first draft said exact solving "is near our laptop's limit at 7 days" and "waste can be cut by more than half at no profit loss": the first was never measured, the second compared with the wrong baseline. Both rewritten.
 - **Not done:** GitHub Pages is off; Rey and Marcos have not read their sections; no run-through with a timer.
 - **GitHub Pages enabled (2026-12-11, at Shouvik's request)** with `gh api`: source `main`, path `/`, at https://shouvikantu.github.io/BinOS/. The repo was already public. `game/` and `deck/` are not on `main` yet (they sit uncommitted on `guards-and-ticks`), so `/game/` will 404 until that branch is merged.
+
+
+### 2026-12-14 — Three design versions of the talk deck, to choose from
+- **What:** `deck/designs/1-chalkboard.html` (menu board), `2-shop-sign.html` (colour title band, one colour per speaker), `3-pastry-box.html` (pistachio with a striped awning). Built by `deck/designs/build.py` from `deck/designs/source.html`, an exact copy of the team's file (Marcos's branch plus Rey's unpushed edits to slides 7-10).
+- **Constraint (Shouvik):** no information changes. Only colours, fonts and layout styling differ. Checked: outside the styling each version is identical to the source; in the browser all 27 slides have the same text and chart geometry, and nothing overflows.
+- **Fonts:** built into macOS, so no Wi-Fi is needed. On Windows they fall back to other fonts, which was not tested.
+- **One visual difference besides theme:** chart labels now show the colour the chart code gives them (before, a CSS rule painted them all black).
+- **Not done:** no version chosen; `deck/index.html` is unchanged; the content points raised in review (E7 headline, takeaways) are untouched.
+- **Chosen (2026-12-14):** the team likes the pastry box. At Shouvik's request all its boxes are now white (checked: 48 boxes on 27 slides, same content as the source, nothing overflows). The two key-message box styles keep an apricot outline so they still stand out. Not yet copied to `deck/index.html`.
+- **Made the main deck (2026-12-14, Shouvik):** `deck/index.html` is now the pastry box version on top of Marcos's branch plus Rey's edits to slides 7-10. Checked: 27 slides, same content as the team's file, no overflow, 154 tests pass, `deck/make_data.py` rebuilds the same data. The other two designs and the build script stay on Shouvik's computer (`deck/designs/`), not in the repo. Pushed straight to `main`.
