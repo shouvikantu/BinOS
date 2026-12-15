@@ -494,3 +494,9 @@ Newest entries at the bottom of each section. Talk: Tue 15 Dec 2026. Report: Tue
 - **Not done:** no version chosen; `deck/index.html` is unchanged; the content points raised in review (E7 headline, takeaways) are untouched.
 - **Chosen (2026-12-14):** the team likes the pastry box. At Shouvik's request all its boxes are now white (checked: 48 boxes on 27 slides, same content as the source, nothing overflows). The two key-message box styles keep an apricot outline so they still stand out. Not yet copied to `deck/index.html`.
 - **Made the main deck (2026-12-14, Shouvik):** `deck/index.html` is now the pastry box version on top of Marcos's branch plus Rey's edits to slides 7-10. Checked: 27 slides, same content as the team's file, no overflow, 154 tests pass, `deck/make_data.py` rebuilds the same data. The other two designs and the build script stay on Shouvik's computer (`deck/designs/`), not in the repo. Pushed straight to `main`.
+
+### 2026-12-15 — Deck: "Source:" lines hidden (Shouvik)
+- **Decision:** the "Source: ..." line at the bottom of every slide is not shown any more. Why: Shouvik did not want it on the slides.
+- **How:** one CSS rule (`.src { display:none !important; }`) at the end of the theme block in `deck/index.html`. The text is still in the file; delete the rule to show it again.
+- **Checked:** 27 slides, no source line visible, nothing overflows.
+- **Caveats that only lived in those lines (now not on screen):** slide 9 "paired 95% CI for final difference includes zero in both settings; curves clipped to 0–40%"; slide 7 "gap as % of mean V*; pointwise 95% CI, 5 seeds"; slide 22 "sales are not demand: empty shelves hide the true demand"; the scaling slide "timed on different computers". Say them aloud if asked.
